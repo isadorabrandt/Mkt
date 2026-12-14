@@ -1,241 +1,404 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { store } from "@/lib/store";
-import type { Client, Post, PostFormat, PostStatus } from "@/lib/types";
-import { FORMAT_LABEL, STATUS_LABEL } from "@/lib/types";
-import { Modal } from "./ui";
-import PostView from "./PostView";
-import { IconChevronLeft, IconChevronRight, IconClose, IconPlus } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { CalendarOff, Copy, Hash, ImagePlus, Lightbulb, MessageSquare, Send, Smile, Trash2, X } from "lucide-react";
+import { useWorkspace, gridPosts } from "@/lib/workspace";
+import { store, uid } from "@/lib/store";
+import type { Comment, Post, PostFormat, PostStatus } from "@/lib/types";
+import { FORMAT_LABEL, STATUS_COLOR, STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
+import { formatLong, relative, todayISO } from "@/lib/dates";
+import { Phone, ProfileHeader, GridTile } from "./PhoneProfile";
+import InstaPost from "./InstaPost";
+import { Segmented, Sheet } from "./ui";
 
-const MAX_CAPTION = 2200; // limite do Instagram
+const MAX_CAPTION = 2200;
 const MAX_TAGS = 30;
+const EMOJIS = ["💜", "✨", "💅", "🤍", "⭐️", "📌", "👀", "🗓️", "☕", "🔥", "😍", "👇"];
+const TIMES = ["09:00", "12:00", "18:00", "19:30"];
 
-export default function PostEditor({
-  client,
-  post,
-  defaultDate,
-  onClose,
-  onSaved,
-  onDeleted,
-}: {
-  client: Client;
-  post: Post | null;
-  defaultDate: string;
-  onClose: () => void;
-  onSaved: (p: Post) => void;
-  onDeleted: (id: string) => void;
-}) {
-  const [date, setDate] = useState(post?.date ?? defaultDate);
-  const [time, setTime] = useState(post?.time ?? "");
-  const [format, setFormat] = useState<PostFormat>(post?.format ?? "feed");
-  const [status, setStatus] = useState<PostStatus>(post?.status ?? "rascunho");
-  const [caption, setCaption] = useState(post?.caption ?? "");
-  const [notes, setNotes] = useState(post?.notes ?? "");
-  const [media, setMedia] = useState<string[]>(post?.media ?? []);
+export default function PostEditor() {
+  const { editor, closeEditor } = useWorkspace();
+  return (
+    <Sheet open={!!editor} onClose={closeEditor} width={1120}>
+      {editor && <EditorBody key={editor.post?.id ?? "novo"} post={editor.post} defaults={editor.defaults} />}
+    </Sheet>
+  );
+}
+
+function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<Post> }) {
+  const { client, posts, savePost, deletePost, closeEditor, toast } = useWorkspace();
+  const base: Post = {
+    id: "",
+    client_id: client.id,
+    date: todayISO(),
+    time: "18:00",
+    format: "feed",
+    media: [],
+    title: "",
+    caption: "",
+    first_comment: "",
+    pillar: client.brand.pillars[0]?.id ?? null,
+    status: "rascunho",
+    notes: "",
+    comments: [],
+    created_at: new Date().toISOString(),
+    ...defaults,
+    ...post,
+  };
+  const [d, setD] = useState<Post>(base);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<"editar" | "previa">("editar");
+  const [preview, setPreview] = useState<"post" | "grid">("post");
+  const [reply, setReply] = useState("");
+  const [dropping, setDropping] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
+  const set = (patch: Partial<Post>) => setD((x) => ({ ...x, ...patch }));
 
-  const tags = (caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
+  const tags = (d.caption + " " + d.first_comment).match(/#[\p{L}\p{N}_]+/gu)?.length ?? 0;
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  async function addFiles(files: FileList | null) {
-    if (!files?.length) return;
+  async function addFiles(files: FileList | File[] | null) {
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (!list.length) return;
     setUploading(true);
     try {
       const urls: string[] = [];
-      for (const f of Array.from(files)) urls.push(await store.uploadImage(f));
-      setMedia((m) => {
-        const next = [...m, ...urls];
-        if (next.length > 1 && format === "feed") setFormat("carrossel");
-        return next;
+      for (const f of list) urls.push(await store.uploadImage(f));
+      setD((x) => {
+        const media = [...x.media, ...urls];
+        return { ...x, media, format: media.length > 1 && x.format === "feed" ? "carrossel" : x.format };
       });
     } catch (e) {
-      alert("Erro ao enviar imagem: " + (e as Error).message);
+      toast("Erro ao enviar imagem: " + (e as Error).message);
     } finally {
       setUploading(false);
     }
   }
 
-  const move = (i: number, d: number) =>
-    setMedia((m) => {
-      const a = [...m];
-      [a[i], a[i + d]] = [a[i + d], a[i]];
-      return a;
+  function insertAtCursor(text: string) {
+    const el = captionRef.current;
+    const start = el?.selectionStart ?? d.caption.length;
+    const end = el?.selectionEnd ?? d.caption.length;
+    const next = d.caption.slice(0, start) + text + d.caption.slice(end);
+    set({ caption: next });
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + text.length, start + text.length);
     });
+  }
 
-  const draft = (): Post => ({
-    id: post?.id ?? "novo",
-    client_id: client.id,
-    date,
-    time: time || null,
-    format,
-    media,
-    caption,
-    status,
-    notes,
-    client_feedback: post?.client_feedback ?? "",
-    created_at: post?.created_at ?? new Date().toISOString(),
-  });
-
-  async function save() {
+  async function save(close = true) {
     setSaving(true);
     try {
-      const saved = await store.savePost({
-        id: post?.id,
-        client_id: client.id,
-        date,
-        time: time || null,
-        format,
-        media,
-        caption,
-        status,
-        notes,
-      });
-      onSaved(saved);
+      const { id, ...rest } = d;
+      const saved = await savePost({ ...rest, id: id || undefined });
+      toast(post ? "Post salvo" : "Post criado");
+      if (close) closeEditor();
+      else setD(saved);
     } catch (e) {
-      alert("Não foi possível salvar: " + (e as Error).message);
+      toast("Não foi possível salvar: " + (e as Error).message);
     } finally {
       setSaving(false);
     }
   }
 
-  async function remove() {
-    if (!post || !confirm("Excluir este post?")) return;
-    await store.deletePost(post.id);
-    onDeleted(post.id);
+  async function duplicate() {
+    const { id: _id, ...rest } = d;
+    await savePost({ ...rest, title: (d.title || "Post") + " (cópia)", status: "rascunho", comments: [], date: null });
+    toast("Cópia criada no banco de ideias");
+    closeEditor();
   }
 
+  function addReply() {
+    if (!reply.trim()) return;
+    const c: Comment = { id: uid(), author: "agencia", text: reply.trim(), at: new Date().toISOString() };
+    set({ comments: [...d.comments, c] });
+    setReply("");
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") save();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // grid simulado com este post no lugar certo
+  const simulated = gridPosts([...posts.filter((p) => p.id !== d.id), { ...d, id: d.id || "__draft" }]);
+
   return (
-    <Modal open onClose={onClose} wide>
-      <div className="p-5 sm:p-8">
-        <div className="flex items-center gap-3 pr-10">
-          <h2 className="font-display text-2xl text-plum-800">{post ? "Editar post" : "Novo post"}</h2>
-          <div className="ml-auto flex rounded-full bg-plum-100 p-0.5 text-sm">
-            {(["editar", "previa"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`rounded-full px-3 py-1 ${tab === t ? "bg-white text-plum-800 shadow-sm" : "text-plum-600"}`}
-              >
-                {t === "editar" ? "Editar" : "Prévia"}
-              </button>
-            ))}
-          </div>
+    <>
+      {/* topo */}
+      <div className="flex items-center gap-3 border-b border-line bg-surface px-5 py-3">
+        <input
+          value={d.title}
+          onChange={(e) => set({ title: e.target.value })}
+          placeholder="Nome do post (só você vê)"
+          className="min-w-0 flex-1 bg-transparent font-display text-xl font-semibold outline-none placeholder:text-muted/50"
+        />
+        {post && (
+          <>
+            <button className="btn-quiet !px-2.5" onClick={duplicate} title="Duplicar"><Copy size={16} /></button>
+            <button className="btn-quiet !px-2.5 text-[#c23a55]" onClick={() => { deletePost(post); closeEditor(); }} title="Excluir"><Trash2 size={16} /></button>
+          </>
+        )}
+        <button className="btn-quiet !px-2.5" onClick={closeEditor} aria-label="Fechar"><X size={18} /></button>
+      </div>
+
+      <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden">
+        {/* formulário */}
+        <div className="space-y-6 p-5 lg:overflow-y-auto lg:p-7">
+          {/* status como etapas */}
+          <section>
+            <span className="field-label">Etapa</span>
+            <div className="flex flex-wrap gap-1.5">
+              {STATUS_ORDER.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => set({ status: s as PostStatus })}
+                  className="chip border transition"
+                  style={
+                    d.status === s
+                      ? { background: STATUS_COLOR[s], color: "#fff", borderColor: STATUS_COLOR[s] }
+                      : { borderColor: "var(--color-line)", background: "#fff", color: "var(--color-muted)" }
+                  }
+                >
+                  {STATUS_LABEL[s]}
+                </button>
+              ))}
+            </div>
+            {d.status === "rascunho" && <p className="mt-2 text-xs text-muted">Rascunhos ficam escondidos do cliente. Mude para “Em aprovação” quando quiser o ok dele.</p>}
+          </section>
+
+          {/* artes */}
+          <section
+            onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
+            onDragLeave={() => setDropping(false)}
+            onDrop={(e) => { e.preventDefault(); setDropping(false); addFiles(e.dataTransfer.files); }}
+            className={`rounded-2xl border-2 border-dashed p-3 transition ${dropping ? "border-brand bg-brand-soft" : "border-transparent"}`}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="field-label !mb-0">Artes {d.media.length > 1 && `(${d.media.length}) · arraste para reordenar`}</span>
+              <Segmented<PostFormat>
+                size="sm"
+                value={d.format}
+                onChange={(format) => set({ format })}
+                options={(Object.keys(FORMAT_LABEL) as PostFormat[]).map((f) => ({ value: f, label: FORMAT_LABEL[f] }))}
+              />
+            </div>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={(e: DragEndEvent) => {
+                if (!e.over || e.active.id === e.over.id) return;
+                const from = d.media.indexOf(e.active.id as string);
+                const to = d.media.indexOf(e.over.id as string);
+                set({ media: arrayMove(d.media, from, to) });
+              }}
+            >
+              <SortableContext items={d.media} strategy={horizontalListSortingStrategy}>
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                  {d.media.map((src, i) => (
+                    <SortableThumb key={src} src={src} index={i} onRemove={() => set({ media: d.media.filter((m) => m !== src) })} />
+                  ))}
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className="flex aspect-[4/5] w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink/20 bg-surface text-xs text-muted transition hover:border-brand hover:text-brand"
+                  >
+                    <ImagePlus size={20} />
+                    {uploading ? "Enviando…" : d.media.length ? "Adicionar" : "Enviar artes"}
+                    <span className="text-[10px] opacity-70">ou solte aqui</span>
+                  </button>
+                </div>
+              </SortableContext>
+            </DndContext>
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+          </section>
+
+          {/* quando */}
+          <section className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <span className="field-label">Quando</span>
+              {d.date ? (
+                <div className="flex gap-2">
+                  <input type="date" className="field" value={d.date} onChange={(e) => set({ date: e.target.value || null })} />
+                  <input type="time" className="field w-32" value={d.time ?? ""} onChange={(e) => set({ time: e.target.value || null })} />
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-line bg-surface px-3 py-2 text-sm text-muted">
+                  <Lightbulb size={15} /> No banco de ideias, sem data
+                </div>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {d.date ? (
+                  <>
+                    {TIMES.map((t) => (
+                      <button key={t} onClick={() => set({ time: t })} className={`chip border ${d.time === t ? "border-brand bg-brand-soft text-brand" : "border-line text-muted hover:text-ink"}`}>{t}</button>
+                    ))}
+                    <button onClick={() => set({ date: null, time: null })} className="chip text-muted hover:text-ink"><CalendarOff size={12} /> Tirar data</button>
+                  </>
+                ) : (
+                  <button onClick={() => set({ date: todayISO(), time: "18:00" })} className="chip border border-line text-ink">Agendar</button>
+                )}
+              </div>
+              {d.date && <p className="mt-1.5 text-xs text-muted">{formatLong(d.date)} · {relative(d.date)}</p>}
+            </div>
+            <div>
+              <span className="field-label">Pilar de conteúdo</span>
+              <div className="flex flex-wrap gap-1.5">
+                {client.brand.pillars.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => set({ pillar: d.pillar === p.id ? null : p.id })}
+                    className={`chip border transition ${d.pillar === p.id ? "border-ink/30 bg-surface text-ink shadow-sm" : "border-transparent bg-ink/[.04] text-muted hover:text-ink"}`}
+                  >
+                    <span className="nail h-3 w-2.5" style={{ background: p.color }} />
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* legenda */}
+          <section>
+            <div className="mb-1.5 flex items-end justify-between">
+              <label className="field-label !mb-0" htmlFor="caption">Legenda</label>
+              <span className={`tabular text-xs ${d.caption.length > MAX_CAPTION || tags > MAX_TAGS ? "font-semibold text-[#c23a55]" : "text-muted"}`}>
+                {d.caption.length}/{MAX_CAPTION} · {tags}/{MAX_TAGS} hashtags
+              </span>
+            </div>
+            <div className="rounded-xl border border-line bg-surface focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
+              <textarea
+                id="caption"
+                ref={captionRef}
+                value={d.caption}
+                onChange={(e) => set({ caption: e.target.value })}
+                placeholder="Escreva como vai aparecer no Instagram…"
+                className="block min-h-44 w-full resize-y rounded-t-xl bg-transparent px-3 py-2.5 text-sm leading-relaxed outline-none"
+              />
+              <div className="flex flex-wrap items-center gap-1 border-t border-line px-2 py-1.5">
+                <Smile size={14} className="mx-1 text-muted" />
+                {EMOJIS.map((e) => (
+                  <button key={e} onClick={() => insertAtCursor(e)} className="rounded-md px-1 py-0.5 text-base transition hover:scale-125 hover:bg-hush" aria-label={`Inserir ${e}`}>{e}</button>
+                ))}
+              </div>
+            </div>
+            {client.brand.hashtags.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <Hash size={13} className="text-muted" />
+                {client.brand.hashtags.map((h) => (
+                  <button
+                    key={h.id}
+                    title={h.tags}
+                    onClick={() => set({ first_comment: (d.first_comment ? d.first_comment + " " : "") + h.tags })}
+                    className="chip border border-line bg-surface text-ink/80 hover:border-brand hover:text-brand"
+                  >
+                    + {h.name}
+                  </button>
+                ))}
+                <span className="text-xs text-muted">vão para o 1º comentário</span>
+              </div>
+            )}
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="field-label" htmlFor="fc">Primeiro comentário</label>
+              <textarea id="fc" className="field min-h-20" value={d.first_comment} onChange={(e) => set({ first_comment: e.target.value })} placeholder="Hashtags ou um complemento da legenda" />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="notes">Anotações internas <span className="font-normal">(o cliente não vê)</span></label>
+              <textarea id="notes" className="field min-h-20 bg-[#fffbea]" value={d.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Referências, áudio do reels, pendências…" />
+            </div>
+          </section>
+
+          {/* conversa */}
+          <section>
+            <span className="field-label flex items-center gap-1.5"><MessageSquare size={13} /> Conversa com o cliente</span>
+            <div className="space-y-2">
+              {d.comments.length === 0 && <p className="text-xs text-muted">Quando o cliente pedir um ajuste, o comentário aparece aqui.</p>}
+              {d.comments.map((c) => (
+                <div key={c.id} className={`flex ${c.author === "agencia" ? "justify-end" : ""}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${c.author === "agencia" ? "rounded-br-md bg-brand text-brand-ink" : "rounded-bl-md bg-surface ring-1 ring-line"}`}>
+                    <p className="whitespace-pre-wrap">{c.text}</p>
+                    <p className="mt-0.5 text-[10px] opacity-60">{c.author === "agencia" ? "Você" : client.name} · {new Date(c.at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
+                  </div>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <input className="field" value={reply} onChange={(e) => setReply(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addReply()} placeholder="Responder (salva junto com o post)" />
+                <button className="btn-line !px-3" onClick={addReply} aria-label="Enviar resposta"><Send size={15} /></button>
+              </div>
+            </div>
+          </section>
         </div>
 
-        {post?.client_feedback && (
-          <div className="mt-4 rounded-2xl bg-rose-50 p-4 text-sm text-rose-900">
-            <p className="text-xs font-semibold uppercase tracking-wide">Comentário do cliente</p>
-            <p className="mt-1 whitespace-pre-wrap">{post.client_feedback}</p>
+        {/* prévia */}
+        <aside className="border-t border-line bg-[#e6e3ea] p-5 lg:overflow-y-auto lg:border-l lg:border-t-0">
+          <div className="mb-4 flex justify-center">
+            <Segmented value={preview} onChange={setPreview} options={[{ value: "post", label: "No feed" }, { value: "grid", label: "No perfil" }]} />
           </div>
-        )}
-
-        {tab === "previa" ? (
-          <div className="mx-auto mt-6 max-w-3xl overflow-hidden rounded-3xl border border-plum-100">
-            <PostView post={draft()} client={client} />
-          </div>
-        ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-[260px_1fr]">
-            {/* imagens */}
-            <div>
-              <label className="label">Arte {media.length > 1 && `· ${media.length} imagens`}</label>
-              <div className="grid grid-cols-3 gap-2 md:grid-cols-2">
-                {media.map((src, i) => (
-                  <div key={src + i} className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-plum-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="h-full w-full object-cover" />
-                    <span className="absolute left-1 top-1 rounded-full bg-black/60 px-1.5 text-[10px] text-white">{i + 1}</span>
-                    <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/60 p-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
-                      <button disabled={i === 0} onClick={() => move(i, -1)} className="rounded-full bg-white/90 p-0.5 disabled:opacity-30" aria-label="Mover para a esquerda">
-                        <IconChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button onClick={() => setMedia(media.filter((_, k) => k !== i))} className="rounded-full bg-white/90 p-0.5" aria-label="Remover">
-                        <IconClose className="h-4 w-4" />
-                      </button>
-                      <button disabled={i === media.length - 1} onClick={() => move(i, 1)} className="rounded-full bg-white/90 p-0.5 disabled:opacity-30" aria-label="Mover para a direita">
-                        <IconChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
+          <div className="mx-auto max-w-[360px] scale-[.97]">
+            <Phone>
+              {preview === "post" ? (
+                <InstaPost post={d} client={client} />
+              ) : (
+                <>
+                  <ProfileHeader client={client} count={simulated.length} />
+                  <div className="grid grid-cols-3 gap-[2px]">
+                    {simulated.map((p) => (
+                      <GridTile key={p.id} post={p} ghost={p.id === (d.id || "__draft")} />
+                    ))}
                   </div>
-                ))}
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  disabled={uploading}
-                  className="flex aspect-[4/5] flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-plum-200 text-xs text-plum-500 hover:border-plum-400 hover:bg-plum-50"
-                >
-                  {uploading ? "Enviando…" : (<><IconPlus /> Adicionar</>)}
-                </button>
-              </div>
-              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-              <p className="mt-2 text-xs text-plum-700/60">Para Reels, envie a capa do vídeo.</p>
-            </div>
-
-            {/* campos */}
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="col-span-1">
-                  <label className="label">Data</label>
-                  <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} required />
-                </div>
-                <div>
-                  <label className="label">Horário</label>
-                  <input type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-                </div>
-                <div>
-                  <label className="label">Formato</label>
-                  <select className="input" value={format} onChange={(e) => setFormat(e.target.value as PostFormat)}>
-                    {Object.entries(FORMAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Status</label>
-                  <select className="input" value={status} onChange={(e) => setStatus(e.target.value as PostStatus)}>
-                    {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-end justify-between">
-                  <label className="label">Legenda</label>
-                  <span className={`mb-1 text-xs ${caption.length > MAX_CAPTION || tags > MAX_TAGS ? "text-rose-600" : "text-plum-500"}`}>
-                    {caption.length}/{MAX_CAPTION} · {tags}/{MAX_TAGS} hashtags
-                  </span>
-                </div>
-                <textarea
-                  className="input min-h-48 leading-relaxed"
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder="Escreva a legenda como vai aparecer no Instagram…"
-                />
-              </div>
-
-              <div>
-                <label className="label">Anotações internas <span className="normal-case tracking-normal text-plum-400">(o cliente não vê)</span></label>
-                <textarea className="input min-h-16" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Referências, pendências, música do reels…" />
-              </div>
-
-              <p className="rounded-xl bg-plum-50 p-3 text-xs text-plum-700">
-                Dica: posts em <strong>Rascunho</strong> não aparecem para o cliente. Mude para <strong>Aguardando aprovação</strong> quando quiser que ele aprove.
-              </p>
-            </div>
+                  {!d.date && <p className="p-6 text-center text-xs text-black/50">Ideias sem data não aparecem no perfil. Agende para ver a posição no grid.</p>}
+                </>
+              )}
+            </Phone>
           </div>
-        )}
+        </aside>
+      </div>
 
-        <div className="mt-8 flex items-center justify-between gap-2">
-          {post ? (
-            <button onClick={remove} className="btn-ghost text-rose-700 hover:bg-rose-50">Excluir</button>
-          ) : <span />}
-          <div className="flex gap-2">
-            <button className="btn-ghost" onClick={onClose}>Cancelar</button>
-            <button className="btn-primary" onClick={save} disabled={saving || uploading || !date}>
-              {saving ? "Salvando…" : "Salvar post"}
-            </button>
-          </div>
+      <div className="flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-3">
+        <span className="hidden text-xs text-muted sm:block">⌘/Ctrl + Enter salva</span>
+        <div className="ml-auto flex gap-2">
+          <button className="btn-quiet" onClick={closeEditor}>Cancelar</button>
+          <button className="btn-brand min-w-28" onClick={() => save()} disabled={saving || uploading}>
+            {saving ? "Salvando…" : post ? "Salvar" : "Criar post"}
+          </button>
         </div>
       </div>
-    </Modal>
+    </>
+  );
+}
+
+function SortableThumb({ src, index, onRemove }: { src: string; index: number; onRemove: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: src });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`group relative aspect-[4/5] w-28 shrink-0 cursor-grab touch-none overflow-hidden rounded-xl bg-hush active:cursor-grabbing ${isDragging ? "z-10 shadow-xl ring-2 ring-brand" : ""}`}
+      {...attributes}
+      {...listeners}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
+      <span className="tabular absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 text-[10px] font-medium text-white">{index + 1}</span>
+      <button
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={onRemove}
+        aria-label="Remover imagem"
+        className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-0.5 text-ink opacity-0 shadow transition group-hover:opacity-100 max-md:opacity-100"
+      >
+        <X size={13} />
+      </button>
+    </div>
   );
 }

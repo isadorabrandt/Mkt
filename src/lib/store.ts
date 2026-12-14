@@ -1,13 +1,14 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Client, NewClient, NewPost, Post, SharedView } from "./types";
+import type { Client, Comment, NewClient, Post, PostInput, SharedView } from "./types";
+import { sutilSeed } from "./seed";
 
 /**
  * Camada de dados.
- * - Sem variáveis do Supabase → "modo demonstração": tudo fica salvo no navegador (localStorage).
+ * - Sem as variáveis do Supabase → "modo demonstração": tudo fica no navegador (localStorage).
  * - Com NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY → dados na nuvem,
- *   login da agência e link público funcionando para o cliente.
+ *   login da agência e link do cliente funcionando de qualquer lugar.
  */
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -21,7 +22,7 @@ export function supabase(): SupabaseClient {
   return _sb;
 }
 
-const uid = () =>
+export const uid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -30,7 +31,6 @@ const token = () => uid().replace(/-/g, "").slice(0, 24);
 
 /* ---------------- Imagens ---------------- */
 
-/** Reduz a imagem no navegador antes de salvar (economiza espaço e deixa o carregamento rápido). */
 async function compressImage(file: File, maxSide: number, quality: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -50,9 +50,9 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
-/* ---------------- Modo demonstração (localStorage) ---------------- */
+/* ---------------- Modo demonstração ---------------- */
 
-const KEY = "mkt-planner:v1";
+const KEY = "planner-conteudo:v2";
 type DemoDB = { clients: Client[]; posts: Post[] };
 
 function readDB(): DemoDB {
@@ -61,59 +61,31 @@ function readDB(): DemoDB {
     const raw = localStorage.getItem(KEY);
     if (raw) return JSON.parse(raw);
   } catch {}
-  const seeded = seed();
-  writeDB(seeded);
-  return seeded;
+  const { client, posts } = sutilSeed(uid, token);
+  const db = { clients: [client], posts };
+  writeDB(db);
+  return db;
 }
 
 function writeDB(db: DemoDB) {
   try {
     localStorage.setItem(KEY, JSON.stringify(db));
   } catch {
-    alert(
-      "O armazenamento do navegador encheu. No modo demonstração as imagens ficam salvas no próprio navegador — conecte o Supabase para guardar na nuvem."
+    throw new Error(
+      "O armazenamento do navegador encheu. No modo demonstração as imagens ficam no próprio navegador; conecte o Supabase para guardar na nuvem."
     );
-    throw new Error("localStorage cheio");
   }
-}
-
-/** Dados de exemplo para a primeira visita. */
-function seed(): DemoDB {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const d = (day: number) =>
-    `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  const c: Client = {
-    id: uid(),
-    name: "Café Aurora",
-    handle: "cafeaurora",
-    avatar_url: null,
-    bio: "☕ Cafeteria artesanal\n📍 Porto Alegre · RS\nPedidos pelo link 👇",
-    followers: 4820,
-    following: 312,
-    share_token: token(),
-    created_at: now.toISOString(),
-  };
-  const img = (name: string) => `/demo/${name}.svg`;
-  const base = { client_id: c.id, notes: "", client_feedback: "", created_at: now.toISOString() };
-  const posts: Post[] = [
-    { ...base, id: uid(), date: d(2), time: "11:00", format: "feed", media: [img("aurora1")], caption: "Começando o mês com o nosso blend da casa ☕✨\n\n#cafeespecial #portoalegre", status: "publicado" },
-    { ...base, id: uid(), date: d(6), time: "18:30", format: "carrossel", media: [img("aurora2"), img("aurora3"), img("aurora4")], caption: "3 jeitos de tomar o seu café gelado neste verão 🧊 Arrasta pro lado!", status: "publicado" },
-    { ...base, id: uid(), date: d(10), time: "12:00", format: "reels", media: [img("aurora5")], caption: "Bastidores da torra 🔥 Do grão à xícara.", status: "aprovado" },
-    { ...base, id: uid(), date: d(15), time: "09:00", format: "feed", media: [img("aurora6")], caption: "Novidade no cardápio: croissant de pistache 🥐💚", status: "aprovacao" },
-    { ...base, id: uid(), date: d(19), time: "17:00", format: "carrossel", media: [img("aurora7"), img("aurora8")], caption: "Agenda de fim de ano: confira nossos horários especiais 🎄", status: "aprovacao" },
-    { ...base, id: uid(), date: d(23), time: "10:00", format: "feed", media: [img("aurora9")], caption: "Rascunho: post de Natal (aguardando fotos do cliente)", status: "rascunho", notes: "Pedir fotos da vitrine decorada" },
-  ];
-  return { clients: [c], posts };
 }
 
 /* ---------------- API usada pelas telas ---------------- */
 
 export const store = {
-  /* Clientes */
+  resetDemo() {
+    localStorage.removeItem(KEY);
+  },
+
   async listClients(): Promise<Client[]> {
-    if (isDemo) return readDB().clients.sort((a, b) => a.name.localeCompare(b.name));
+    if (isDemo) return [...readDB().clients].sort((a, b) => a.name.localeCompare(b.name));
     const { data, error } = await supabase().from("clients").select("*").order("name");
     if (error) throw error;
     return data as Client[];
@@ -146,7 +118,11 @@ export const store = {
       writeDB(db);
       return;
     }
-    const { error } = await supabase().from("clients").update(patch).eq("id", id);
+    const rest = { ...patch } as Record<string, unknown>;
+    delete rest.id;
+    delete rest.share_token;
+    delete rest.created_at;
+    const { error } = await supabase().from("clients").update(rest).eq("id", id);
     if (error) throw error;
   },
 
@@ -162,7 +138,6 @@ export const store = {
     if (error) throw error;
   },
 
-  /* Posts */
   async listPosts(clientId: string): Promise<Post[]> {
     if (isDemo) return readDB().posts.filter((p) => p.client_id === clientId);
     const { data, error } = await supabase().from("posts").select("*").eq("client_id", clientId);
@@ -170,27 +145,41 @@ export const store = {
     return data as Post[];
   },
 
-  async savePost(post: NewPost & { id?: string }): Promise<Post> {
+  /** cria ou atualiza; devolve o post salvo */
+  async savePost(input: PostInput): Promise<Post> {
     if (isDemo) {
       const db = readDB();
-      if (post.id) {
-        let saved!: Post;
-        db.posts = db.posts.map((p) => (p.id === post.id ? (saved = { ...p, ...post } as Post) : p));
-        writeDB(db);
-        return saved;
-      }
-      const p: Post = { client_feedback: "", ...post, id: uid(), created_at: new Date().toISOString() };
-      db.posts.push(p);
+      const existing = input.id ? db.posts.find((p) => p.id === input.id) : undefined;
+      const post: Post = existing
+        ? ({ ...existing, ...input } as Post)
+        : ({ ...input, id: uid(), created_at: new Date().toISOString() } as Post);
+      db.posts = existing ? db.posts.map((p) => (p.id === post.id ? post : p)) : [...db.posts, post];
       writeDB(db);
-      return p;
+      return post;
     }
-    const { id, ...rest } = post;
-    const q = id
-      ? supabase().from("posts").update(rest).eq("id", id)
-      : supabase().from("posts").insert(rest);
+    const { id, ...rest } = input;
+    const clean = { ...rest } as Record<string, unknown>;
+    delete clean.created_at;
+    const q = id ? supabase().from("posts").update(clean).eq("id", id) : supabase().from("posts").insert(clean);
     const { data, error } = await q.select().single();
     if (error) throw error;
     return data as Post;
+  },
+
+  /** atualiza data/horário de vários posts de uma vez (ex.: reordenar o feed) */
+  async patchPosts(patches: { id: string; date: string | null; time: string | null }[]): Promise<void> {
+    if (isDemo) {
+      const db = readDB();
+      const map = new Map(patches.map((p) => [p.id, p]));
+      db.posts = db.posts.map((p) => (map.has(p.id) ? { ...p, ...map.get(p.id)! } : p));
+      writeDB(db);
+      return;
+    }
+    const results = await Promise.all(
+      patches.map(({ id, date, time }) => supabase().from("posts").update({ date, time }).eq("id", id))
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) throw failed.error;
   },
 
   async deletePost(id: string): Promise<void> {
@@ -204,27 +193,25 @@ export const store = {
     if (error) throw error;
   },
 
-  /* Imagens */
   async uploadImage(file: File): Promise<string> {
     if (isDemo) return blobToDataUrl(await compressImage(file, 1080, 0.8));
     const blob = await compressImage(file, 1440, 0.86);
     const { data: auth } = await supabase().auth.getUser();
     const path = `${auth.user?.id}/${uid()}.jpg`;
-    const { error } = await supabase().storage.from("media").upload(path, blob, {
-      contentType: "image/jpeg",
-    });
+    const { error } = await supabase().storage.from("media").upload(path, blob, { contentType: "image/jpeg" });
     if (error) throw error;
     return supabase().storage.from("media").getPublicUrl(path).data.publicUrl;
   },
 
-  /* Link público do cliente */
+  /* ---------- Link do cliente ---------- */
+
   async getShared(shareToken: string): Promise<SharedView | null> {
     if (isDemo) {
       const db = readDB();
       const client = db.clients.find((c) => c.share_token === shareToken);
       if (!client) return null;
       const posts = db.posts
-        .filter((p) => p.client_id === client.id && p.status !== "rascunho")
+        .filter((p) => p.client_id === client.id && p.status !== "rascunho" && p.date)
         .map((p) => ({ ...p, notes: "" }));
       return { client, posts };
     }
@@ -233,15 +220,18 @@ export const store = {
     return (data as SharedView) ?? null;
   },
 
-  async sendFeedback(shareToken: string, postId: string, approve: boolean, comment: string) {
+  /** cliente aprova (approve=true) ou pede ajuste; o comentário entra no histórico do post */
+  async clientFeedback(shareToken: string, postId: string, approve: boolean, text: string): Promise<void> {
     if (isDemo) {
       const db = readDB();
       const client = db.clients.find((c) => c.share_token === shareToken);
-      db.posts = db.posts.map((p) =>
-        p.id === postId && p.client_id === client?.id
-          ? { ...p, status: approve ? "aprovado" : "ajustes", client_feedback: comment }
-          : p
-      );
+      db.posts = db.posts.map((p) => {
+        if (p.id !== postId || p.client_id !== client?.id) return p;
+        const comments: Comment[] = text.trim()
+          ? [...p.comments, { id: uid(), author: "cliente", text: text.trim(), at: new Date().toISOString() }]
+          : p.comments;
+        return { ...p, status: approve ? "aprovado" : "ajustes", comments };
+      });
       writeDB(db);
       return;
     }
@@ -249,7 +239,7 @@ export const store = {
       p_token: shareToken,
       p_post_id: postId,
       p_approve: approve,
-      p_comment: comment,
+      p_comment: text,
     });
     if (error) throw error;
   },

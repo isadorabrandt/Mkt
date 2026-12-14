@@ -32,29 +32,29 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="stripes flex min-h-screen items-center justify-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-paper p-8 shadow-xl">
-        <h1 className="font-display text-3xl text-plum-800">Planner de Conteúdo</h1>
-        <p className="mt-1 text-sm text-plum-700/70">
+    <main className="flex min-h-screen items-center justify-center bg-ink p-6">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-surface p-8 shadow-xl">
+        <h1 className="font-display text-3xl font-semibold">Estúdio</h1>
+        <p className="mt-1 text-sm text-muted">
           {mode === "entrar" ? "Entre para gerenciar seus clientes." : "Crie seu acesso de agência."}
         </p>
         <div className="mt-6 space-y-3">
           <div>
-            <label className="label">E-mail</label>
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label className="field-label">E-mail</label>
+            <input className="field" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>
-            <label className="label">Senha</label>
-            <input className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label className="field-label">Senha</label>
+            <input className="field" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
         </div>
-        {msg && <p className="mt-4 rounded-xl bg-plum-50 p-3 text-sm text-plum-800">{msg}</p>}
-        <button className="btn-primary mt-6 w-full" disabled={busy}>
+        {msg && <p className="mt-4 rounded-xl bg-hush p-3 text-sm">{msg}</p>}
+        <button className="btn-ink mt-6 w-full" disabled={busy}>
           {busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}
         </button>
         <button
           type="button"
-          className="btn-ghost mt-2 w-full"
+          className="btn-quiet mt-2 w-full"
           onClick={() => setMode(mode === "entrar" ? "criar" : "entrar")}
         >
           {mode === "entrar" ? "Ainda não tenho conta" : "Já tenho conta"}

@@ -7,36 +7,74 @@ export type PostStatus =
   | "aprovado" // cliente aprovou
   | "publicado"; // já está no Instagram
 
+export interface Pillar {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface Swatch {
+  name: string;
+  hex: string;
+}
+
+export interface HashtagGroup {
+  id: string;
+  name: string;
+  tags: string;
+}
+
+export interface Brand {
+  primary: string; // cor principal (tinge a interface do cliente)
+  soft: string; // cor clara de apoio
+  palette: Swatch[];
+  fonts: { role: string; name: string }[];
+  voice: string; // tom de voz
+  logos: string[];
+  pillars: Pillar[];
+  hashtags: HashtagGroup[];
+}
+
 export interface Client {
   id: string;
   name: string;
-  handle: string; // @ do Instagram, sem o @
+  handle: string;
   avatar_url: string | null;
   bio: string;
+  link: string;
   followers: number;
   following: number;
+  brand: Brand;
   share_token: string;
   created_at: string;
+}
+
+export interface Comment {
+  id: string;
+  author: "agencia" | "cliente";
+  text: string;
+  at: string;
 }
 
 export interface Post {
   id: string;
   client_id: string;
-  date: string; // AAAA-MM-DD
+  date: string | null; // AAAA-MM-DD — sem data = banco de ideias
   time: string | null; // HH:MM
   format: PostFormat;
-  media: string[]; // URLs das imagens (1 = post simples; várias = carrossel)
+  media: string[];
+  title: string; // nome interno curto
   caption: string;
+  first_comment: string;
+  pillar: string | null; // id do pilar
   status: PostStatus;
-  notes: string; // anotações internas — o cliente não vê
-  client_feedback: string; // comentário do cliente ao aprovar/pedir ajuste
+  notes: string; // interno
+  comments: Comment[];
   created_at: string;
 }
 
 export type NewClient = Omit<Client, "id" | "share_token" | "created_at">;
-export type NewPost = Omit<Post, "id" | "created_at" | "client_feedback"> & {
-  client_feedback?: string;
-};
+export type PostInput = Omit<Post, "id" | "created_at"> & { id?: string };
 
 export interface SharedView {
   client: Client;
@@ -50,26 +88,40 @@ export const FORMAT_LABEL: Record<PostFormat, string> = {
   stories: "Stories",
 };
 
+export const STATUS_ORDER: PostStatus[] = ["rascunho", "aprovacao", "ajustes", "aprovado", "publicado"];
+
 export const STATUS_LABEL: Record<PostStatus, string> = {
   rascunho: "Rascunho",
-  aprovacao: "Aguardando aprovação",
+  aprovacao: "Em aprovação",
   ajustes: "Ajustes pedidos",
   aprovado: "Aprovado",
   publicado: "Publicado",
 };
 
-export const STATUS_STYLE: Record<PostStatus, string> = {
-  rascunho: "bg-stone-200 text-stone-700",
-  aprovacao: "bg-amber-100 text-amber-800",
-  ajustes: "bg-rose-100 text-rose-800",
-  aprovado: "bg-emerald-100 text-emerald-800",
-  publicado: "bg-plum-100 text-plum-800",
+/** cor de cada status (usada em pontos, barras e colunas) */
+export const STATUS_COLOR: Record<PostStatus, string> = {
+  rascunho: "#A29DAB",
+  aprovacao: "#E0A526",
+  ajustes: "#E0526B",
+  aprovado: "#3FA97C",
+  publicado: "#4D5BD6",
 };
 
-export const STATUS_DOT: Record<PostStatus, string> = {
-  rascunho: "bg-stone-400",
-  aprovacao: "bg-amber-500",
-  ajustes: "bg-rose-500",
-  aprovado: "bg-emerald-500",
-  publicado: "bg-plum-600",
-};
+export const DEFAULT_PILLARS: Pillar[] = [
+  { id: "educativo", name: "Educativo", color: "#8E7CC3" },
+  { id: "servicos", name: "Serviços", color: "#D48B6A" },
+  { id: "conexao", name: "Conexão", color: "#E07A9A" },
+  { id: "bastidores", name: "Bastidores", color: "#5E9C8F" },
+  { id: "institucional", name: "Institucional", color: "#5B6475" },
+];
+
+export const emptyBrand = (): Brand => ({
+  primary: "#3A2D4B",
+  soft: "#ECE7F3",
+  palette: [],
+  fonts: [],
+  voice: "",
+  logos: [],
+  pillars: DEFAULT_PILLARS.map((p) => ({ ...p })),
+  hashtags: [],
+});

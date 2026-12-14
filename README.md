@@ -1,14 +1,21 @@
-# Planner de Conteúdo
+# Estúdio · planner de conteúdo
 
-Sistema para social media/agência planejar posts do Instagram dos clientes:
+Sistema para social media/agência planejar o Instagram dos clientes, com os dados de exemplo da **Sutil Nail Studio**.
 
-- **Calendário de postagens** por cliente (arraste um post para outro dia para remarcar).
-- **Editor de post**: artes (uma imagem ou carrossel), data, horário, formato, status, legenda com contador de caracteres e hashtags, e anotações internas.
-- **Prévia do feed** simulando o perfil do Instagram (grid 3:4, ícones de carrossel/reels, bio e números do perfil).
-- **Modo apresentação**: tela limpa com o feed pronto, para print e portfólio.
-- **Link do cliente** (`/c/<token>`), sem login: o cliente vê o calendário e o feed, e **aprova ou pede ajustes** em cada post. Rascunhos e anotações internas não aparecem para ele.
+**Para a agência**
+- **Visão geral**: próximo post com contagem regressiva, % de aprovação do mês, ritmo das próximas duas semanas (avisa quando há dias seguidos sem post), mix de pilares de conteúdo e o que precisa de atenção (ajustes pedidos, posts esperando o cliente, posts sem arte ou legenda).
+- **Calendário** mensal e semanal com arrastar e soltar, filtro por pilar e **banco de ideias** ao lado (arraste uma ideia para um dia, ou um post de volta para as ideias).
+- **Planejador do feed**: celular com o perfil do Instagram (claro/escuro). Arraste os posts para trocar a ordem: as datas ficam no lugar e os posts trocam entre si. Publicados ficam fixos. Inclui **mapa de cores** do grid, **testar ideias** no topo do perfil antes de agendar e **modo apresentação** para portfólio.
+- **Aprovações** em quadro (estilo Trello) por etapa: rascunho → em aprovação → ajustes → aprovado → publicado. Envia todos os prontos para aprovação de uma vez e abre o **WhatsApp** com mensagem pronta e o link.
+- **Editor de post** lateral: artes arrastáveis (ou soltas do computador), formato, data com horários rápidos, pilar, legenda com emojis e contador (2.200 caracteres / 30 hashtags), grupos de hashtags no primeiro comentário, anotações internas, conversa com o cliente e prévia ao vivo no feed e no perfil.
+- **Kit de marca** por cliente: perfil, paleta (a cor principal tinge a interface), logos, fontes, tom de voz, pilares e grupos de hashtags.
+- Busca e comandos com **⌘K / Ctrl+K**, **N** para novo post e **1–6** para trocar de aba. Desfazer ao excluir.
 
-Feito com Next.js + Tailwind e Supabase (banco, login e imagens). Publica na Vercel.
+**Para o cliente** (link `/c/<token>`, sem login)
+- Revisão **um post por vez**, em tela cheia no estilo dos stories: aprovar ou pedir ajuste com comentário.
+- Prévia do perfil, calendário e lista. Rascunhos e anotações internas ficam escondidos.
+
+Feito com Next.js, Tailwind, dnd-kit, Motion e Supabase (banco, login e imagens). Publica na Vercel.
 
 ---
 
@@ -19,14 +26,14 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:3000. Sem configurar nada, o app roda em **modo demonstração**: os dados ficam salvos só no navegador e já vem um cliente de exemplo (Café Aurora).
+Abra http://localhost:3000. Sem configurar nada, o app roda em **modo demonstração**: os dados ficam salvos só no navegador e já vem a Sutil Nail Studio como exemplo. O botão “Restaurar exemplo” na faixa do topo recarrega os dados originais.
 
 ## 2. Conectar o Supabase (para usar de verdade)
 
 No modo demonstração o link do cliente só abre no mesmo navegador. Para o cliente acessar de qualquer lugar:
 
 1. Crie uma conta e um projeto grátis em https://supabase.com.
-2. No projeto, vá em **SQL Editor → New query**, cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. Isso cria as tabelas, as regras de segurança e o espaço para as imagens.
+2. No projeto, vá em **SQL Editor → New query**, cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. (Se você já tinha rodado a versão anterior, apague as tabelas `posts` e `clients` antes.) Isso cria as tabelas, as regras de segurança e o espaço para as imagens.
 3. Vá em **Project Settings → API** e copie a **Project URL** e a chave **anon public**.
 4. Crie um arquivo `.env.local` na raiz do projeto (use o `.env.example` como modelo):
 
@@ -51,44 +58,43 @@ Sem as variáveis, o site publicado também funciona, mas em modo demonstração
 
 ## Como usar no dia a dia
 
-1. **Novo cliente** → nome, @, bio, foto e números do perfil (aparecem na prévia).
-2. No **Calendário**, clique no `+` de um dia (ou em **Novo post**) e suba as artes e a legenda.
-3. Deixe como **Rascunho** enquanto produz. Quando estiver pronto, mude para **Aguardando aprovação**.
-4. Clique em **Link do cliente** e mande o link. O cliente aprova ou pede ajuste em cada post. O comentário aparece no topo do post quando você abre para editar.
-5. Depois de postar no Instagram, marque como **Publicado**.
-6. Na aba **Prévia do feed**, use **Modo apresentação** para tirar print para o portfólio.
+1. **+** no trilho da esquerda cria um cliente. Complete a aba **Marca** (foto, bio, paleta, pilares, hashtags).
+2. Guarde pautas em **Ideias** e arraste para o **Calendário** quando tiver data.
+3. Abra o post, suba as artes e escreva a legenda. Confira a posição no grid na prévia “No perfil”.
+4. Em **Aprovações**, envie os prontos e use **Avisar o cliente no WhatsApp**.
+5. O cliente revisa pelo link. Os pedidos de ajuste aparecem na visão geral e na conversa de cada post.
+6. Depois de postar, arraste o card para **Publicado**.
 
 ## Estrutura
 
 ```
 src/
   app/
-    page.tsx               lista de clientes
-    clientes/[id]/page.tsx calendário + prévia do feed de um cliente
-    c/[token]/page.tsx     página pública do cliente (aprovação)
-    login/page.tsx         login da agência (só com Supabase)
+    page.tsx                 abre o primeiro cliente
+    clientes/[id]/page.tsx   área da agência (todas as abas)
+    c/[token]/page.tsx       página do cliente (revisão e aprovação)
+    login/page.tsx           login da agência (só com Supabase)
   components/
-    CalendarView.tsx       calendário mensal + agenda
-    FeedPreview.tsx        simulação do perfil do Instagram
-    PostView.tsx           post aberto, como no Instagram
-    PostEditor.tsx         criar/editar post
-    ClientForm.tsx         criar/editar cliente
+    AppShell.tsx             trilho de clientes, cabeçalho, abas, busca ⌘K
+    PostEditor.tsx           editor lateral com prévia ao vivo
+    InstaPost.tsx            post do Instagram com carrossel arrastável
+    PhoneProfile.tsx         celular, perfil e grid
+    views/                   Overview, CalendarBoard, FeedPlanner, Board, Ideas, BrandKit
   lib/
-    store.ts               dados (modo demonstração ou Supabase)
-    types.ts               tipos e rótulos de status/formato
-supabase/schema.sql        banco de dados
+    store.ts                 dados (modo demonstração ou Supabase)
+    seed.ts                  dados de exemplo da Sutil
+    workspace.tsx            estado da área do cliente
+public/demo/sutil/           artes e logos de exemplo
+supabase/schema.sql          banco de dados
 ```
 
 ## Ideias para as próximas versões
 
-- **Arrastar para reordenar o grid** e testar combinações de feed antes de fechar as datas.
-- **Comentários por post** (conversa entre agência e cliente), no lugar de um único campo.
 - **Notificação** por e-mail ou WhatsApp quando o cliente aprovar ou pedir ajuste.
 - **Visão geral da agência**: todos os clientes num calendário só, com filtro por status.
 - **Stories e destaques** na prévia do perfil, e upload de vídeo para Reels.
 - **Exportar o feed como imagem/PDF** com a marca da agência, pronto para o portfólio.
-- **Linha editorial**: pilares de conteúdo por cliente (ex.: educativo, produto, bastidores) com cor no calendário e contagem no mês.
-- **Banco de legendas e hashtags** reaproveitáveis por cliente.
+- **Modelos de legenda** reaproveitáveis por cliente.
 - **Relatório do mês**: quantos posts planejados, aprovados e publicados.
 - **Vários usuários na mesma agência** (equipe) e um link do cliente com senha ou validade.
 - **Agendamento automático** no Instagram pela API oficial da Meta (exige conta comercial e aprovação do app).

@@ -1,29 +1,46 @@
 export const MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 export const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export const WEEKDAYS_LONG = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const todayISO = () => toISO(new Date());
 
-/** "2026-12-14" -> Date local (sem bug de fuso) */
 export const fromISO = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
 
-export function formatLong(iso: string) {
+export const addDays = (iso: string, n: number) => {
   const d = fromISO(iso);
-  const wd = d.toLocaleDateString("pt-BR", { weekday: "long" });
-  const txt = `${wd}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
-  return txt.charAt(0).toUpperCase() + txt.slice(1);
-}
-
-export const formatShort = (iso: string) => {
-  const d = fromISO(iso);
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  d.setDate(d.getDate() + n);
+  return toISO(d);
 };
 
-/** 42 dias (6 semanas) que cobrem o mês, começando no domingo */
+export const diffDays = (a: string, b: string) =>
+  Math.round((fromISO(a).getTime() - fromISO(b).getTime()) / 86400000);
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function formatLong(iso: string) {
+  const d = fromISO(iso);
+  return cap(`${WEEKDAYS_LONG[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`);
+}
+
+export const formatDayMonth = (iso: string) => {
+  const d = fromISO(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+};
+
+/** "hoje", "amanhã", "em 3 dias", "há 2 dias" */
+export function relative(iso: string) {
+  const n = diffDays(iso, todayISO());
+  if (n === 0) return "hoje";
+  if (n === 1) return "amanhã";
+  if (n === -1) return "ontem";
+  return n > 0 ? `em ${n} dias` : `há ${-n} dias`;
+}
+
 export function monthGrid(year: number, month: number) {
   const first = new Date(year, month, 1);
   const start = new Date(year, month, 1 - first.getDay());
@@ -31,6 +48,12 @@ export function monthGrid(year: number, month: number) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     return { iso: toISO(d), day: d.getDate(), inMonth: d.getMonth() === month };
   });
+}
+
+export function weekOf(iso: string) {
+  const d = fromISO(iso);
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+  return Array.from({ length: 7 }, (_, i) => toISO(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)));
 }
 
 export const formatCount = (n: number) =>

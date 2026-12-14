@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Planner de Conteúdo",
-  description: "Calendário de postagens, aprovação do cliente e prévia do feed do Instagram.",
+  title: "Estúdio · planner de conteúdo",
+  description: "Calendário, prévia do feed e aprovação de posts do Instagram com os seus clientes.",
 };
+
+export const viewport: Viewport = { themeColor: "#1f1b26" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap"
         />
       </head>
       <body className="min-h-screen">{children}</body>

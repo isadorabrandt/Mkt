@@ -1,153 +1,380 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import CalendarView from "@/components/CalendarView";
-import FeedPreview from "@/components/FeedPreview";
-import PostView from "@/components/PostView";
-import { Avatar, Modal, Spinner } from "@/components/ui";
-import { IconCalendar, IconCheck, IconGrid } from "@/components/icons";
+import { AnimatePresence, motion } from "motion/react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Grid3x3, List, MessageCircle, Pencil, Sparkles, X } from "lucide-react";
 import { store } from "@/lib/store";
-import type { Post, SharedView } from "@/lib/types";
+import type { Client, Post, SharedView } from "@/lib/types";
+import { FORMAT_LABEL, STATUS_LABEL } from "@/lib/types";
+import { brandVars, readableOn } from "@/lib/colors";
+import { MONTHS, formatLong, relative, todayISO, fromISO } from "@/lib/dates";
+import { byDate, gridPosts } from "@/lib/workspace";
+import InstaPost from "@/components/InstaPost";
+import { Phone, ProfileHeader, GridTile } from "@/components/PhoneProfile";
+import CalendarBoard from "@/components/views/CalendarBoard";
+import { Modal, Segmented, Spinner, StatusChip } from "@/components/ui";
 
-/** Página que o cliente abre pelo link — sem login. */
+type Tab = "feed" | "calendario" | "lista";
+
+/** Página que o cliente abre pelo link, sem login. */
 export default function SharedPage() {
   const { token } = useParams<{ token: string }>();
   const [view, setView] = useState<SharedView | null | undefined>(undefined);
-  const [tab, setTab] = useState<"calendario" | "feed">("calendario");
+  const [tab, setTab] = useState<Tab>("feed");
   const [open, setOpen] = useState<Post | null>(null);
+  const [reviewing, setReviewing] = useState(false);
 
   const load = useCallback(() => {
     store.getShared(token).then(setView).catch(() => setView(null));
   }, [token]);
-
   useEffect(load, [load]);
 
   if (view === undefined) return <Spinner />;
   if (view === null)
     return (
-      <main className="stripes flex min-h-screen items-center justify-center p-6">
-        <div className="rounded-3xl bg-paper p-10 text-center shadow-xl">
-          <p className="font-display text-2xl text-plum-800">Link inválido</p>
-          <p className="mt-2 text-sm text-plum-700/70">Peça um novo link para a sua agência.</p>
+      <main className="flex min-h-screen items-center justify-center bg-ink p-6 text-center text-white">
+        <div>
+          <p className="font-display text-3xl font-semibold">Este link não está mais ativo</p>
+          <p className="mt-2 text-white/70">Peça um novo link para quem cuida das suas redes.</p>
         </div>
       </main>
     );
 
   const { client, posts } = view;
-  const pending = posts.filter((p) => p.status === "aprovacao").length;
+  const pending = posts.filter((p) => p.status === "aprovacao").sort(byDate);
+  const fg = readableOn(client.brand.primary);
+  const monthName = MONTHS[fromISO(todayISO()).getMonth()];
 
   return (
-    <div className="min-h-screen">
-      <header className="stripes text-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-8">
-          <Avatar client={client} size={64} ring />
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-plum-100">Calendário de conteúdo</p>
-            <h1 className="font-display text-3xl">{client.name}</h1>
+    <div style={brandVars(client.brand.primary, client.brand.soft)} className="min-h-screen bg-canvas">
+      <header className="relative overflow-hidden bg-brand" style={{ color: fg }}>
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 px-5 pb-8 pt-8 sm:flex-row sm:items-end">
+          {client.brand.logos[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={client.brand.logos[0]} alt="" className="h-16 w-16 rounded-2xl object-cover ring-1 ring-white/20" />
+          ) : null}
+          <div className="mr-auto">
+            <p className="text-sm opacity-75">Planejamento de conteúdo</p>
+            <h1 className="font-display text-4xl font-semibold leading-tight">{client.name}</h1>
           </div>
+          {pending.length > 0 ? (
+            <motion.button
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2, type: "spring" }}
+              onClick={() => setReviewing(true)}
+              className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-left text-ink shadow-xl transition hover:-translate-y-0.5"
+            >
+              <span className="tabular flex h-10 w-10 items-center justify-center rounded-full bg-brand font-display text-lg font-semibold text-brand-ink">{pending.length}</span>
+              <span>
+                <span className="block font-semibold">{pending.length === 1 ? "post esperando você" : "posts esperando você"}</span>
+                <span className="text-sm text-muted">Revisar um por um</span>
+              </span>
+              <ChevronRight size={18} className="text-muted" />
+            </motion.button>
+          ) : (
+            <p className="flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-3 text-sm"><Check size={16} /> Nada pendente. Tudo revisado!</p>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        {pending > 0 && (
-          <div className="mb-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-            Você tem <strong>{pending} {pending === 1 ? "post" : "posts"}</strong> aguardando aprovação. Toque em cada um para aprovar ou pedir ajustes.
-          </div>
-        )}
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-8 flex justify-center">
+          <Segmented<Tab>
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "feed", label: <><Grid3x3 size={14} /> Feed</> },
+              { value: "calendario", label: <><CalendarDays size={14} /> Calendário</> },
+              { value: "lista", label: <><List size={14} /> Lista</> },
+            ]}
+          />
+        </div>
 
-        <div className="mb-6 flex justify-center">
-          <div className="flex rounded-full bg-plum-100 p-1 text-sm">
-            {([
-              ["calendario", "Calendário", IconCalendar],
-              ["feed", "Como vai ficar o feed", IconGrid],
-            ] as const).map(([k, label, Icon]) => (
-              <button
-                key={k}
-                onClick={() => setTab(k)}
-                className={`flex items-center gap-2 rounded-full px-4 py-1.5 ${tab === k ? "bg-white text-plum-800 shadow-sm" : "text-plum-600"}`}
-              >
-                <Icon className="h-4 w-4" /> {label}
+        {tab === "feed" && <FeedTab client={client} posts={posts} onOpen={setOpen} />}
+        {tab === "calendario" && <CalendarBoard posts={posts} pillars={client.brand.pillars} onOpen={setOpen} />}
+        {tab === "lista" && (
+          <div className="mx-auto max-w-2xl space-y-2">
+            <p className="mb-3 text-sm text-muted">Todos os posts planejados, em ordem de data.</p>
+            {[...posts].sort(byDate).map((p) => (
+              <button key={p.id} onClick={() => setOpen(p)} className="panel flex w-full items-center gap-4 p-3 text-left transition hover:ring-1 hover:ring-brand/40">
+                <span className="h-16 w-[52px] shrink-0 overflow-hidden rounded-lg bg-hush">
+                  {p.media[0] && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.media[0]} alt="" className="h-full w-full object-cover" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{formatLong(p.date!)}{p.time && ` · ${p.time}`}</span>
+                  <span className="block truncate text-sm text-muted">{p.caption.split("\n")[0]}</span>
+                </span>
+                <StatusChip status={p.status} />
               </button>
             ))}
           </div>
-        </div>
-
-        {tab === "calendario" ? (
-          <CalendarView posts={posts} onPostClick={setOpen} />
-        ) : (
-          <FeedPreview client={client} posts={posts} onPostClick={setOpen} />
         )}
+        <p className="mt-12 text-center text-xs text-muted">Conteúdo de {monthName} · as datas podem mudar até a aprovação.</p>
       </main>
 
-      {open && (
-        <Modal open onClose={() => setOpen(null)} wide bare>
-          <PostView post={open} client={client}>
-            <Feedback
-              post={open}
-              token={token}
-              onDone={() => {
-                setOpen(null);
-                load();
-              }}
-            />
-          </PostView>
-        </Modal>
-      )}
+      <Modal open={!!open} onClose={() => setOpen(null)} className="max-w-[440px]">
+        {open && (
+          <div>
+            <InstaPost post={open} client={client} compact />
+            <div className="border-t border-line p-4">
+              <Feedback key={open.id} post={open} token={token} client={client} onDone={() => { setOpen(null); load(); }} />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <AnimatePresence>
+        {reviewing && (
+          <ReviewMode
+            client={client}
+            queue={pending}
+            token={token}
+            onClose={() => {
+              setReviewing(false);
+              load();
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function Feedback({ post, token, onDone }: { post: Post; token: string; onDone: () => void }) {
-  const [comment, setComment] = useState(post.client_feedback ?? "");
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
+function FeedTab({ client, posts, onOpen }: { client: Client; posts: Post[]; onOpen: (p: Post) => void }) {
+  const grid = gridPosts(posts);
+  return (
+    <div className="grid items-start gap-8 md:grid-cols-[1fr_380px_1fr]">
+      <div className="hidden md:block" />
+      <Phone>
+        <ProfileHeader client={client} count={grid.length} />
+        <div className="grid grid-cols-3 gap-[2px]">
+          {grid.map((p) => <GridTile key={p.id} post={p} showMeta onClick={() => onOpen(p)} />)}
+        </div>
+      </Phone>
+      <div className="space-y-3 text-sm text-muted md:pt-10">
+        <p className="font-display text-lg font-semibold text-ink">Assim vai ficar o seu perfil</p>
+        <p>Os posts mais novos aparecem primeiro. Toque em um quadrado para ver a legenda completa e aprovar.</p>
+        <ul className="space-y-1.5">
+          {(["aprovacao", "ajustes", "aprovado", "publicado"] as const).map((s) => (
+            <li key={s}><StatusChip status={s} /></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
-  if (post.status === "publicado") return null;
+function Feedback({ post, token, client, onDone }: { post: Post; token: string; client: Client; onDone: () => void }) {
+  const [text, setText] = useState("");
+  const [asking, setAsking] = useState(post.status === "ajustes" ? false : false);
+  const [busy, setBusy] = useState(false);
 
   async function send(approve: boolean) {
     setBusy(true);
     try {
-      await store.sendFeedback(token, post.id, approve, approve ? "" : comment);
+      await store.clientFeedback(token, post.id, approve, approve ? "" : text);
       onDone();
     } catch (e) {
       alert("Não foi possível enviar: " + (e as Error).message);
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-3 space-y-2">
-      {post.client_feedback && post.status === "ajustes" && !asking && (
-        <p className="rounded-xl bg-rose-50 p-2 text-xs text-rose-900">Você pediu: “{post.client_feedback}”</p>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <StatusChip status={post.status} />
+        {post.date && <span className="text-xs text-muted">Sai {relative(post.date)}</span>}
+      </div>
+      {post.comments.length > 0 && (
+        <div className="space-y-1.5">
+          {post.comments.map((c) => (
+            <p key={c.id} className={`rounded-xl px-3 py-2 text-sm ${c.author === "cliente" ? "bg-brand-soft" : "bg-hush"}`}>
+              <span className="block text-[11px] font-medium text-muted">{c.author === "cliente" ? "Você" : "Agência"}</span>
+              {c.text}
+            </p>
+          ))}
+        </div>
       )}
-      {asking ? (
+      {post.status === "publicado" ? null : asking ? (
         <>
-          <textarea
-            className="input min-h-20"
-            placeholder="O que você gostaria de mudar?"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            autoFocus
-          />
+          <textarea autoFocus className="field min-h-24" value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" />
           <div className="flex gap-2">
-            <button className="btn-ghost flex-1" onClick={() => setAsking(false)}>Cancelar</button>
-            <button className="btn-primary flex-1" disabled={busy || !comment.trim()} onClick={() => send(false)}>
-              Enviar pedido
-            </button>
+            <button className="btn-quiet flex-1" onClick={() => setAsking(false)}>Voltar</button>
+            <button className="btn-brand flex-1" disabled={busy || !text.trim()} onClick={() => send(false)}>Enviar pedido</button>
           </div>
         </>
       ) : (
         <div className="flex gap-2">
-          <button className="btn-outline flex-1" onClick={() => setAsking(true)}>Pedir ajuste</button>
+          <button className="btn-line flex-1" onClick={() => setAsking(true)}><Pencil size={14} /> Pedir ajuste</button>
           {post.status !== "aprovado" && (
-            <button className="btn-primary flex-1 bg-emerald-600 hover:bg-emerald-700" disabled={busy} onClick={() => send(true)}>
-              <IconCheck className="h-4 w-4" /> Aprovar
+            <button className="btn flex-1 bg-[#3FA97C] text-white hover:brightness-105" disabled={busy} onClick={() => send(true)}>
+              <Check size={15} /> Aprovar
             </button>
           )}
         </div>
       )}
+      <p className="text-center text-[11px] text-muted">{client.name}</p>
     </div>
+  );
+}
+
+/** Revisão em tela cheia, no estilo dos stories: um post por vez. */
+function ReviewMode({ client, queue, token, onClose }: { client: Client; queue: Post[]; token: string; onClose: () => void }) {
+  const [i, setI] = useState(0);
+  const [results, setResults] = useState<Record<string, "ok" | "ajuste">>({});
+  const [asking, setAsking] = useState(false);
+  const [text, setText] = useState("");
+  const [burst, setBurst] = useState(0);
+  const [exitDir, setExitDir] = useState(1);
+  const done = i >= queue.length;
+  const post = queue[i];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (asking) return;
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") setI((x) => Math.min(queue.length, x + 1));
+      if (e.key === "ArrowLeft") setI((x) => Math.max(0, x - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [asking, onClose, queue.length]);
+
+  async function decide(approve: boolean) {
+    if (!post) return;
+    await store.clientFeedback(token, post.id, approve, approve ? "" : text);
+    setResults((r) => ({ ...r, [post.id]: approve ? "ok" : "ajuste" }));
+    if (approve) setBurst((b) => b + 1);
+    setExitDir(approve ? 1 : -1);
+    setAsking(false);
+    setText("");
+    setTimeout(() => setI((x) => x + 1), approve ? 380 : 120);
+  }
+
+  const counts = useMemo(() => {
+    const v = Object.values(results);
+    return { ok: v.filter((x) => x === "ok").length, adj: v.filter((x) => x === "ajuste").length };
+  }, [results]);
+
+  return (
+    <motion.div className="fixed inset-0 z-50 flex flex-col bg-[#120f16] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {/* barras de progresso */}
+      <div className="flex gap-1 px-3 pt-3">
+        {queue.map((q, k) => (
+          <span key={q.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
+            <motion.span className="block h-full bg-white" initial={false} animate={{ width: k < i ? "100%" : k === i ? "50%" : "0%" }} />
+          </span>
+        ))}
+      </div>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="text-sm text-white/70">{done ? "Revisão concluída" : `${i + 1} de ${queue.length}`}</span>
+        <button onClick={onClose} className="ml-auto rounded-full p-1.5 hover:bg-white/10" aria-label="Fechar revisão"><X size={22} /></button>
+      </div>
+
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3">
+        {!done && i > 0 && (
+          <button onClick={() => setI(i - 1)} className="absolute left-4 hidden rounded-full bg-white/10 p-2 hover:bg-white/20 md:block" aria-label="Post anterior"><ChevronLeft /></button>
+        )}
+        <AnimatePresence mode="wait" custom={exitDir}>
+          {done ? (
+            <motion.div key="done" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-sm text-center">
+              <Sparkles className="mx-auto mb-4" size={36} />
+              <p className="font-display text-4xl font-semibold">Tudo revisado!</p>
+              <p className="mt-3 text-white/70">
+                {counts.ok} {counts.ok === 1 ? "post aprovado" : "posts aprovados"}
+                {counts.adj > 0 && ` e ${counts.adj} com pedido de ajuste`}. A agência já foi avisada aqui no planejamento.
+              </p>
+              <button className="btn mt-8 bg-white text-ink" onClick={onClose}>Voltar ao planejamento</button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={post.id}
+              custom={exitDir}
+              variants={{
+                enter: { y: 40, opacity: 0, scale: 0.96 },
+                center: { y: 0, opacity: 1, scale: 1, rotate: 0, x: 0 },
+                exit: (d: number) => ({ x: d * 260, rotate: d * 8, opacity: 0, transition: { duration: 0.28 } }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              className="w-full max-w-[400px] overflow-hidden rounded-3xl bg-white shadow-2xl"
+            >
+              <div className="max-h-[calc(100vh-240px)] overflow-y-auto no-scrollbar">
+                <InstaPost post={post} client={client} compact />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {!done && (
+          <button onClick={() => setI(i + 1)} className="absolute right-4 hidden rounded-full bg-white/10 p-2 hover:bg-white/20 md:block" aria-label="Pular"><ChevronRight /></button>
+        )}
+        <Burst trigger={burst} colors={client.brand.palette.map((s) => s.hex)} />
+      </div>
+
+      {!done && post && (
+        <div className="mx-auto w-full max-w-[440px] px-4 pb-6 pt-4">
+          <p className="mb-3 text-center text-xs text-white/60">
+            {FORMAT_LABEL[post.format]} · {formatLong(post.date!)}{post.time && `, ${post.time}`}
+            {results[post.id] && ` · ${results[post.id] === "ok" ? "aprovado" : STATUS_LABEL.ajustes.toLowerCase()}`}
+          </p>
+          {asking ? (
+            <div className="space-y-2">
+              <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" className="min-h-24 w-full rounded-2xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-white/40" />
+              <div className="flex gap-2">
+                <button className="btn flex-1 text-white/80 hover:bg-white/10" onClick={() => setAsking(false)}>Voltar</button>
+                <button className="btn flex-1 bg-white text-ink" disabled={!text.trim()} onClick={() => decide(false)}>Enviar pedido</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-3">
+              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-white/10 text-white hover:bg-white/15" onClick={() => setAsking(true)}>
+                <MessageCircle size={17} /> Pedir ajuste
+              </button>
+              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-[#3FA97C] text-white hover:brightness-110" onClick={() => decide(true)}>
+                <Check size={18} /> Aprovar
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+/** chuva de "unhas" coloridas ao aprovar */
+function Burst({ trigger, colors }: { trigger: number; colors: string[] }) {
+  const palette = colors.length ? colors : ["#c9b8ff", "#ff9bb8", "#ffd27a"];
+  return (
+    <AnimatePresence>
+      {trigger > 0 && (
+        <motion.div key={trigger} className="pointer-events-none absolute inset-0 flex items-center justify-center" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.5, duration: 0.3 }}>
+          {Array.from({ length: 16 }, (_, k) => {
+            const a = (k / 16) * Math.PI * 2;
+            const r = 140 + (k % 3) * 40;
+            return (
+              <motion.span
+                key={k}
+                className="nail nail-gloss absolute h-7 w-5"
+                style={{ background: palette[k % palette.length] }}
+                initial={{ x: 0, y: 0, scale: 0.3, rotate: 0 }}
+                animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: 1, rotate: (a * 180) / Math.PI + 90 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+              />
+            );
+          })}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
