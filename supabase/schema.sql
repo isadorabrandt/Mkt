@@ -48,11 +48,20 @@ alter table public.posts   enable row level security;
 
 drop policy if exists "clients_owner" on public.clients;
 create policy "clients_owner" on public.clients
-  for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+  for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
 drop policy if exists "posts_owner" on public.posts;
 create policy "posts_owner" on public.posts
-  for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+  for all to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+
+create index if not exists clients_owner_idx on public.clients (owner_id);
+create index if not exists posts_owner_idx on public.posts (owner_id);
+
+-- acesso pela API: só usuárias logadas (o cliente usa as funções abaixo)
+revoke all on public.clients, public.posts from anon;
+grant select, insert, update, delete on public.clients, public.posts to authenticated;
 
 -- -------------------------------------------------------------
 -- Link público do cliente: leitura pelo token (sem login).
@@ -110,6 +119,8 @@ as $$
      and p.status in ('aprovacao', 'ajustes', 'aprovado');
 $$;
 
+revoke execute on function public.get_shared_calendar(text) from public;
+revoke execute on function public.client_post_feedback(text, uuid, boolean, text) from public;
 grant execute on function public.get_shared_calendar(text) to anon, authenticated;
 grant execute on function public.client_post_feedback(text, uuid, boolean, text) to anon, authenticated;
 
