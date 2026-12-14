@@ -49,8 +49,8 @@ export default function Overview() {
       {/* próximo post */}
       <section className="panel overflow-hidden lg:col-span-7">
         {next ? (
-          <button onClick={() => openEditor(next)} className="grid w-full text-left sm:grid-cols-[220px_1fr]">
-            <div className="relative aspect-[4/3] bg-hush sm:aspect-auto">
+          <button onClick={() => openEditor(next)} className="zoom-img group grid w-full text-left sm:grid-cols-[220px_1fr]">
+            <div className="relative aspect-[4/3] overflow-hidden bg-hush sm:aspect-auto">
               {next.media[0] && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={next.media[0]} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
@@ -58,7 +58,7 @@ export default function Overview() {
             </div>
             <div className="flex flex-col p-6">
               <p className="text-sm text-muted">Próximo post</p>
-              <p className="mt-1 font-display text-[44px] font-semibold leading-none tracking-tight text-brand">
+              <p className="mt-1 font-display text-[48px] leading-none text-brand">
                 {relative(next.date!)}
               </p>
               <p className="mt-2 text-sm text-ink/80">{formatLong(next.date!)}{next.time && `, às ${next.time}`}</p>
@@ -67,7 +67,7 @@ export default function Overview() {
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
                 <StatusChip status={next.status} />
                 <PillarTag pillar={client.brand.pillars.find((p) => p.id === next.pillar)} />
-                <span className="ml-auto flex items-center gap-1 text-sm font-medium text-brand">Abrir <ArrowUpRight size={15} /></span>
+                <span className="ml-auto flex items-center gap-1 text-sm font-medium text-brand transition group-hover:translate-x-0.5">Abrir <ArrowUpRight size={15} className="transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
               </div>
             </div>
           </button>
@@ -87,7 +87,7 @@ export default function Overview() {
           <span className="tabular text-sm text-muted">{month.length} posts</span>
         </div>
         <div className="mt-5 flex items-end gap-3">
-          <span className="tabular font-display text-6xl font-semibold leading-none">{Math.round(approvedShare * 100)}%</span>
+          <span className="tabular font-display text-[64px] leading-none">{Math.round(approvedShare * 100)}%</span>
           <span className="pb-1.5 text-sm text-muted">aprovado ou publicado</span>
         </div>
         <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-hush">
@@ -124,7 +124,7 @@ export default function Overview() {
               <button
                 key={iso}
                 onClick={() => (ps[0] ? openEditor(ps[0]) : openEditor(null, { date: iso }))}
-                className={`group flex flex-col items-center gap-1.5 rounded-xl p-1.5 transition hover:bg-hush ${iso === today ? "bg-brand-soft" : ""}`}
+                className={`press zoom-img group flex flex-col items-center gap-1.5 rounded-2xl p-1.5 transition-colors hover:bg-white/80 ${iso === today ? "bg-brand-soft" : ""}`}
               >
                 <span className="text-[11px] text-muted">{WEEKDAYS[d.getDay()]}</span>
                 <span className="tabular text-sm font-semibold">{d.getDate()}</span>
@@ -191,7 +191,7 @@ function Column({
   detail: (p: Post) => string | undefined | false;
 }) {
   return (
-    <div className="rounded-xl bg-hush p-3">
+    <div className="rounded-[18px] bg-fill/60 p-3">
       <p className="mb-2 flex items-center gap-1.5 px-1 text-sm font-medium">{icon}{title}<span className="tabular ml-auto text-muted">{posts.length}</span></p>
       {posts.length === 0 ? (
         <p className="px-1 py-3 text-xs text-muted">{empty}</p>
@@ -199,7 +199,7 @@ function Column({
         <ul className="space-y-1.5">
           {posts.map((p) => (
             <li key={p.id}>
-              <button onClick={() => onOpen(p)} className="flex w-full items-center gap-3 rounded-lg bg-surface p-2 text-left shadow-[0_1px_0_rgba(0,0,0,.04)] transition hover:ring-1 hover:ring-brand/30">
+              <button onClick={() => onOpen(p)} className="lift flex w-full items-center gap-3 rounded-[14px] bg-surface p-2 text-left shadow-[0_0_0_.5px_rgba(0,0,0,.05)]">
                 <span className="h-12 w-10 shrink-0 overflow-hidden rounded-md bg-hush">
                   {p.media[0] && (
                     // eslint-disable-next-line @next/next/no-img-element

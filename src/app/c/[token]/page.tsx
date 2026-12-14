@@ -68,7 +68,7 @@ export default function SharedPage() {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2, type: "spring" }}
               onClick={() => setReviewing(true)}
-              className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-left text-ink shadow-xl transition hover:-translate-y-0.5"
+              className="lift flex items-center gap-3 rounded-[22px] bg-white/90 px-5 py-3.5 text-left text-ink shadow-xl backdrop-blur"
             >
               <span className="tabular flex h-10 w-10 items-center justify-center rounded-full bg-brand font-display text-lg font-semibold text-brand-ink">{pending.length}</span>
               <span>
@@ -102,7 +102,7 @@ export default function SharedPage() {
           <div className="mx-auto max-w-2xl space-y-2">
             <p className="mb-3 text-sm text-muted">Todos os posts planejados, em ordem de data.</p>
             {[...posts].sort(byDate).map((p) => (
-              <button key={p.id} onClick={() => setOpen(p)} className="panel flex w-full items-center gap-4 p-3 text-left transition hover:ring-1 hover:ring-brand/40">
+              <button key={p.id} onClick={() => setOpen(p)} className="panel lift flex w-full items-center gap-4 p-3 text-left">
                 <span className="h-16 w-[52px] shrink-0 overflow-hidden rounded-lg bg-hush">
                   {p.media[0] && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -225,7 +225,7 @@ function Feedback({ post, token, client, onDone }: { post: Post; token: string; 
         <div className="flex gap-2">
           <button className="btn-line flex-1" onClick={() => setAsking(true)}><Pencil size={14} /> Pedir ajuste</button>
           {post.status !== "aprovado" && (
-            <button className="btn flex-1 bg-[#3FA97C] text-white hover:brightness-105" disabled={busy} onClick={() => send(true)}>
+            <button className="btn flex-1 bg-[#34C759] text-white hover:brightness-105" disabled={busy} onClick={() => send(true)}>
               <Check size={15} /> Aprovar
             </button>
           )}
@@ -379,7 +379,7 @@ function ReviewMode({ client, queue, all, token, onClose }: { client: Client; qu
               <button className="btn flex-1 !rounded-2xl !py-3.5 bg-white/10 text-white hover:bg-white/15" onClick={() => setAsking(true)}>
                 <MessageCircle size={17} /> Pedir ajuste
               </button>
-              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-[#3FA97C] text-white hover:brightness-110" onClick={() => decide(true)}>
+              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-[#34C759] text-white hover:brightness-110" onClick={() => decide(true)}>
                 <Check size={18} /> Aprovar
               </button>
             </div>

@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Calendário, prévia do feed e aprovação de posts do Instagram com os seus clientes.",
 };
 
-export const viewport: Viewport = { themeColor: "#1f1b26" };
+export const viewport: Viewport = { themeColor: "#f2f2f7" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap"
         />
       </head>
       <body className="min-h-screen">{children}</body>

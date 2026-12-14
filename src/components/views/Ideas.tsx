@@ -61,8 +61,8 @@ export default function Ideas() {
           {list.map((p) => {
             const pl = client.brand.pillars.find((x) => x.id === p.pillar);
             return (
-              <article key={p.id} className="panel mb-4 break-inside-avoid overflow-hidden">
-                <button onClick={() => openEditor(p)} className="block w-full text-left">
+              <article key={p.id} className="panel lift zoom-img mb-4 break-inside-avoid overflow-hidden">
+                <button onClick={() => openEditor(p)} className="block w-full overflow-hidden text-left">
                   {p.media[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.media[0]} alt="" className="aspect-[4/5] w-full object-cover" />

@@ -8,7 +8,7 @@ import { store } from "@/lib/store";
 import { readPdf, titleFromText, type PdfPage } from "@/lib/pdf";
 import type { PostInput, PostStatus } from "@/lib/types";
 import { addDays, fromISO, todayISO } from "@/lib/dates";
-import { Segmented, Sheet } from "./ui";
+import { Segmented, Sheet, Switch } from "./ui";
 
 export default function ImportPdf() {
   const { importing, setImporting } = useWorkspace();
@@ -166,11 +166,11 @@ function Importer({ onClose }: { onClose: () => void }) {
             onDragOver={(e) => { e.preventDefault(); setDropping(true); }}
             onDragLeave={() => setDropping(false)}
             onDrop={(e) => { e.preventDefault(); setDropping(false); load(e.dataTransfer.files[0]); }}
-            className={`flex w-full max-w-xl cursor-pointer flex-col items-center gap-4 rounded-3xl border-2 border-dashed p-12 text-center transition ${dropping ? "border-brand bg-brand-soft" : "border-ink/15 bg-surface hover:border-brand"}`}
+            className={`group flex w-full max-w-xl cursor-pointer flex-col items-center gap-4 rounded-[28px] border-2 border-dashed p-12 text-center transition duration-300 ${dropping ? "scale-[1.02] border-brand bg-brand-soft" : "border-ink/15 bg-white/70 hover:border-brand/50 hover:bg-white"}`}
           >
             <span className="flex items-end gap-1.5">
               {[0, 1, 2, 3].map((i) => (
-                <span key={i} className="rounded-md bg-hush shadow-sm ring-1 ring-line" style={{ width: 36, height: 45, transform: `rotate(${(i - 1.5) * 6}deg) translateY(${Math.abs(i - 1.5) * 4}px)` }} />
+                <span key={i} className="rounded-lg bg-white shadow-[0_4px_10px_-4px_rgba(0,0,0,.2),0_0_0_.5px_rgba(0,0,0,.08)] transition duration-500 [transition-timing-function:var(--ease-spring)] group-hover:-translate-y-2" style={{ width: 36, height: 45, transform: `rotate(${(i - 1.5) * 8}deg)`, transitionDelay: `${i * 40}ms` }} />
               ))}
             </span>
             <span className="font-display text-2xl font-semibold">Solte o PDF aqui</span>
@@ -213,7 +213,7 @@ function Importer({ onClose }: { onClose: () => void }) {
                 const canJoin = phase !== "lendo" && next && next[0].index === last.index + 1;
                 return (
                   <div key={group[0].index} className="flex items-start">
-                    <div className={`rounded-2xl p-2 transition ${group.length > 1 ? "bg-brand-soft ring-1 ring-brand/25" : "bg-surface ring-1 ring-line"}`}>
+                    <div className={`rounded-[18px] p-2 transition duration-300 [transition-timing-function:var(--ease-spring)] hover:-translate-y-0.5 ${group.length > 1 ? "bg-brand-soft shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-brand)_25%,transparent)]" : "bg-surface shadow-[0_0_0_.5px_rgba(0,0,0,.07),0_2px_6px_-2px_rgba(0,0,0,.06)]"}`}>
                       <div className="flex items-center">
                         {group.map((p, k) => (
                           <div key={p.index} className="flex items-center">
@@ -296,10 +296,10 @@ function Importer({ onClose }: { onClose: () => void }) {
                   <span className="field-label">Horário</span>
                   <input type="time" className="field" value={time} onChange={(e) => setTime(e.target.value)} />
                 </label>
-                <label className="col-span-2 flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={skipSunday} onChange={(e) => setSkipSunday(e.target.checked)} className="accent-[var(--color-brand)]" />
+                <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl bg-fill/60 px-3 py-2 text-sm">
                   Não postar aos domingos
-                </label>
+                  <Switch checked={skipSunday} onChange={setSkipSunday} label="Não postar aos domingos" />
+                </div>
               </div>
             )}
             <div>
@@ -316,10 +316,10 @@ function Importer({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
             </div>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={useText} onChange={(e) => setUseText(e.target.checked)} className="mt-0.5 accent-[var(--color-brand)]" />
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-fill/60 px-3 py-2.5 text-sm">
               <span>Usar o texto das artes como rascunho da legenda<span className="block text-xs text-muted">Útil para não começar do zero. Revise antes de enviar.</span></span>
-            </label>
+              <Switch checked={useText} onChange={setUseText} label="Usar o texto das artes como legenda" />
+            </div>
 
             <div className="rounded-2xl bg-hush p-4">
               {phase === "lendo" ? (

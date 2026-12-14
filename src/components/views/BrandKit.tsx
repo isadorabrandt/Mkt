@@ -35,7 +35,7 @@ export default function BrandKit() {
   }
 
   async function copy(hex: string) {
-    await navigator.clipboard.writeText(hex);
+    await navigator.clipboard.writeText(hex).catch(() => {});
     setCopied(hex);
     setTimeout(() => setCopied(null), 1200);
   }
@@ -100,7 +100,7 @@ export default function BrandKit() {
                 <button onClick={() => setB({ primary: s.hex })} className={`rounded px-1.5 py-0.5 ${d.brand.primary === s.hex ? "bg-ink text-white" : "bg-hush text-muted hover:text-ink"}`}>principal</button>
                 <button onClick={() => setB({ soft: s.hex })} className={`rounded px-1.5 py-0.5 ${d.brand.soft === s.hex ? "bg-ink text-white" : "bg-hush text-muted hover:text-ink"}`}>apoio</button>
               </div>
-              <button onClick={() => setB({ palette: d.brand.palette.filter((_, k) => k !== i) })} className="text-muted opacity-0 transition hover:text-[#c23a55] group-hover:opacity-100" aria-label="Remover cor"><X size={14} /></button>
+              <button onClick={() => setB({ palette: d.brand.palette.filter((_, k) => k !== i) })} className="text-muted opacity-0 transition hover:text-ios-red group-hover:opacity-100" aria-label="Remover cor"><X size={14} /></button>
             </div>
           ))}
           <button onClick={() => setB({ palette: [...d.brand.palette, { name: "Nova cor", hex: "#CCCCCC" }] })} className="flex h-[76px] w-14 items-center justify-center rounded-t-full border border-dashed border-ink/20 text-muted hover:border-brand hover:text-brand" aria-label="Adicionar cor">
@@ -186,7 +186,7 @@ export default function BrandKit() {
       </section>
 
       <section className="lg:col-span-12">
-        <button className="btn-quiet text-[#c23a55]" onClick={remove}><Trash2 size={15} /> Excluir cliente</button>
+        <button className="btn-quiet text-ios-red" onClick={remove}><Trash2 size={15} /> Excluir cliente</button>
       </section>
 
       {/* barra de salvar */}

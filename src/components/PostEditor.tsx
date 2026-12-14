@@ -144,7 +144,7 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
         {post && (
           <>
             <button className="btn-quiet !px-2.5" onClick={duplicate} title="Duplicar"><Copy size={16} /></button>
-            <button className="btn-quiet !px-2.5 text-[#c23a55]" onClick={() => { deletePost(post); closeEditor(); }} title="Excluir"><Trash2 size={16} /></button>
+            <button className="btn-quiet !px-2.5 text-ios-red" onClick={() => { deletePost(post); closeEditor(); }} title="Excluir"><Trash2 size={16} /></button>
           </>
         )}
         <button className="btn-quiet !px-2.5" onClick={closeEditor} aria-label="Fechar"><X size={18} /></button>
@@ -278,7 +278,7 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
           <section>
             <div className="mb-1.5 flex items-end justify-between">
               <label className="field-label !mb-0" htmlFor="caption">Legenda</label>
-              <span className={`tabular text-xs ${d.caption.length > MAX_CAPTION || tags > MAX_TAGS ? "font-semibold text-[#c23a55]" : "text-muted"}`}>
+              <span className={`tabular text-xs ${d.caption.length > MAX_CAPTION || tags > MAX_TAGS ? "font-semibold text-ios-red" : "text-muted"}`}>
                 {d.caption.length}/{MAX_CAPTION} · {tags}/{MAX_TAGS} hashtags
               </span>
             </div>

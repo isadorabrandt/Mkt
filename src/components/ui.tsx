@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { Check, X } from "lucide-react";
 import type { Client, Pillar, PostStatus } from "@/lib/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/types";
 
@@ -101,7 +101,7 @@ export function Sheet({
       {open && (
         <div className="fixed inset-0 z-50">
           <motion.div
-            className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/25 backdrop-blur-[6px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -110,12 +110,12 @@ export function Sheet({
           <motion.aside
             role="dialog"
             aria-modal
-            className="absolute inset-y-0 right-0 flex w-full flex-col bg-canvas shadow-2xl"
+            className="absolute inset-x-0 bottom-0 top-3 flex flex-col overflow-hidden rounded-t-[28px] bg-canvas shadow-[0_30px_80px_-20px_rgba(0,0,0,.45)] sm:inset-y-3 sm:left-auto sm:right-3 sm:w-[calc(100%-24px)] sm:rounded-[28px]"
             style={{ maxWidth: width }}
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            initial={{ x: "105%", opacity: 0.6 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "105%", opacity: 0.6 }}
+            transition={{ type: "spring", stiffness: 340, damping: 34 }}
           >
             {children}
           </motion.aside>
@@ -136,6 +136,7 @@ export function Modal({
   children: React.ReactNode;
   className?: string;
 }) {
+  const drag = useDragControls();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -145,19 +146,28 @@ export function Modal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+          <motion.div className="absolute inset-0 bg-black/30 backdrop-blur-[6px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal
-            className={`relative max-h-[94vh] w-full overflow-y-auto rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl ${className}`}
-            initial={{ y: 30, opacity: 0, scale: 0.98 }}
+            className={`relative max-h-[94vh] w-full overflow-y-auto rounded-t-[28px] bg-surface/95 shadow-[0_30px_80px_-20px_rgba(0,0,0,.45)] backdrop-blur-2xl sm:rounded-[28px] ${className}`}
+            initial={{ y: 60, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 20, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            exit={{ y: 40, opacity: 0, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            drag="y"
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.4 }}
+            onDragEnd={(_, info) => info.offset.y > 120 && onClose()}
           >
-            <button onClick={onClose} aria-label="Fechar" className="btn-quiet absolute right-3 top-3 z-10 !p-2">
-              <X size={18} />
+            <span onPointerDown={(e) => drag.start(e)} className="flex cursor-grab touch-none justify-center pb-1 pt-2 sm:hidden" aria-hidden>
+              <span className="h-1.5 w-10 rounded-full bg-black/15" />
+            </span>
+            <button onClick={onClose} aria-label="Fechar" className="press absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-fill text-muted hover:text-ink">
+              <X size={16} strokeWidth={2.4} />
             </button>
             {children}
           </motion.div>
@@ -167,23 +177,28 @@ export function Modal({
   );
 }
 
+/** avisos no estilo da Dynamic Island do iPhone */
 export function Toaster({ toasts, onDismiss }: { toasts: { id: number; text: string; undo?: () => void }[]; onDismiss: (id: number) => void }) {
   return (
-    <div className="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[70] flex flex-col items-center gap-2 px-4">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
             key={t.id}
             layout
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 10, opacity: 0 }}
-            className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink px-4 py-2.5 text-sm text-white shadow-xl"
+            initial={{ y: -24, scaleX: 0.4, scaleY: 0.7, opacity: 0 }}
+            animate={{ y: 0, scaleX: 1, scaleY: 1, opacity: 1 }}
+            exit={{ y: -16, scaleX: 0.5, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 520, damping: 30 }}
+            className="pointer-events-auto flex max-w-[92vw] items-center gap-3 rounded-full bg-black py-2.5 pl-3 pr-4 text-[13px] font-medium text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,.5)]"
           >
-            {t.text}
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ios-green text-black">
+              <Check size={14} strokeWidth={3} />
+            </span>
+            <span className="truncate">{t.text}</span>
             {t.undo && (
               <button
-                className="font-semibold text-[#c9b8ff] hover:text-white"
+                className="shrink-0 font-semibold text-[#64d2ff] hover:text-white"
                 onClick={() => {
                   t.undo!();
                   onDismiss(t.id);
@@ -199,16 +214,41 @@ export function Toaster({ toasts, onDismiss }: { toasts: { id: number; text: str
   );
 }
 
+/** indicador de atividade no estilo do iOS */
 export function Spinner({ label = "Carregando" }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-24 text-muted" role="status">
-      <span className="flex gap-1.5">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="nail h-5 w-3.5 animate-bounce bg-brand" style={{ animationDelay: `${i * 120}ms` }} />
+    <div className="flex flex-col items-center gap-3 py-28 text-muted" role="status" aria-label={label}>
+      <span className="relative h-7 w-7 animate-[spin_1s_steps(8)_infinite]">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span
+            key={i}
+            className="absolute left-[45.5%] top-0 h-[30%] w-[9%] rounded-full bg-muted"
+            style={{ transform: `rotate(${i * 45}deg)`, transformOrigin: "50% 166%", opacity: 0.25 + (i / 8) * 0.75 }}
+          />
         ))}
       </span>
       <span className="text-xs">{label}…</span>
     </div>
+  );
+}
+
+/** chave liga/desliga do iOS */
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors duration-300 ${checked ? "bg-ios-green" : "bg-[rgba(120,120,128,.24)]"}`}
+    >
+      <motion.span
+        className="absolute top-[2px] h-[26px] w-[26px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,.15),0_1px_1px_rgba(0,0,0,.16)]"
+        animate={{ left: checked ? 22 : 2 }}
+        transition={{ type: "spring", stiffness: 600, damping: 34 }}
+      />
+    </button>
   );
 }
 
@@ -224,17 +264,17 @@ export function Segmented<T extends string>({
   size?: "sm" | "md";
 }) {
   return (
-    <div className="inline-flex rounded-xl bg-ink/[.06] p-0.5">
+    <div className="inline-flex rounded-[10px] bg-fill p-[2px]">
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={`relative rounded-[10px] ${size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm"} font-medium transition ${
+          className={`relative rounded-[8px] ${size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-[13px]"} font-medium transition active:scale-95 ${
             value === o.value ? "text-ink" : "text-muted hover:text-ink"
           }`}
         >
           {value === o.value && (
-            <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-[10px] bg-surface shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+            <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_3px_8px_rgba(0,0,0,.12),0_0_0_.5px_rgba(0,0,0,.04)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
           )}
           <span className="relative flex items-center gap-1.5">{o.label}</span>
         </button>

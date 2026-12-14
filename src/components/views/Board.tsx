@@ -85,7 +85,7 @@ export default function Board() {
 function Column({ status, posts, onOpen }: { status: PostStatus; posts: Post[]; onOpen: (p: Post) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section ref={setNodeRef} className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-2xl p-2 transition md:w-auto md:max-w-none ${isOver ? "bg-brand-soft" : "bg-ink/[.035]"}`}>
+    <section ref={setNodeRef} className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-[22px] p-2 transition md:w-auto md:max-w-none ${isOver ? "bg-brand-soft scale-[1.01]" : "bg-fill/50"} duration-300`}>
       <header className="px-2 pb-2.5 pt-1.5">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[status] }} />
@@ -115,7 +115,7 @@ function Card({ post, onOpen }: { post: Post; onOpen: (p: Post) => void }) {
   const pillar = client.brand.pillars.find((p) => p.id === post.pillar);
   const last = post.comments.at(-1);
   return (
-    <button onClick={() => onOpen(post)} className="w-full overflow-hidden rounded-xl bg-surface text-left shadow-[0_1px_2px_rgba(31,27,38,.06)] ring-1 ring-line transition hover:ring-brand/40">
+    <button onClick={() => onOpen(post)} className="lift w-full overflow-hidden rounded-[16px] bg-surface text-left shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_1px_3px_rgba(0,0,0,.05)]">
       <div className="flex gap-3 p-2.5">
         <span className="h-16 w-[52px] shrink-0 overflow-hidden rounded-lg bg-hush">
           {post.media[0] && (

@@ -13,7 +13,6 @@ import { STATUS_COLOR } from "@/lib/types";
 import { addDays, relative, todayISO } from "@/lib/dates";
 import { brandVars } from "@/lib/colors";
 import { Avatar, NailSwatch, Spinner } from "@/components/ui";
-import { Logo } from "@/components/AppShell";
 import NewClientModal from "@/components/NewClientModal";
 
 export default function Home() {
@@ -44,12 +43,12 @@ export default function Home() {
   const list = data.clients.filter((c) => !q || (c.name + c.handle).toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <div className="min-h-screen">
+    <div className="aurora min-h-screen" style={{ ["--brand" as string]: "#3a2d4b", ["--brand-soft" as string]: "#e8dff2" }}>
       {isDemo && (
-        <div className="bg-ink px-4 py-1.5 text-center text-xs text-white/80">
-          <strong className="text-white">Modo demonstração.</strong> Os dados ficam salvos só neste navegador.{" "}
+        <div className="flex flex-wrap items-center justify-center gap-2 px-4 pt-3 text-center text-xs text-muted">
+          <span className="rounded-full bg-fill px-3 py-1"><strong className="text-ink">Modo demonstração</strong><span className="max-sm:hidden"> · os dados ficam salvos só neste navegador</span></span>
           <button
-            className="underline underline-offset-2 hover:text-white"
+            className="rounded-full px-2 py-1 font-medium text-ios-blue hover:bg-fill"
             onClick={async () => {
               if (confirm("Apagar tudo e recarregar os dados de exemplo da Sutil?")) {
                 await store.resetDemo();
@@ -63,8 +62,7 @@ export default function Home() {
       )}
 
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 pt-8">
-        <Logo />
-        <span className="font-display text-lg font-semibold">Estúdio</span>
+        <span className="font-display text-[17px]">Estúdio</span>
         {!isDemo && (
           <button
             className="btn-quiet ml-auto"
@@ -81,7 +79,7 @@ export default function Home() {
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-10">
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           <div className="mr-auto">
-            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-tight">Seus clientes</h1>
+            <h1 className="font-display text-[44px] leading-[1.02] md:text-[56px]">Seus clientes</h1>
             <p className="mt-3 text-[15px] text-muted">
               {totals.week} posts nos próximos 7 dias, {totals.waiting} esperando aprovação
               {totals.adjust > 0 && `, ${totals.adjust} com ajuste pedido`}.
@@ -104,14 +102,14 @@ export default function Home() {
           ))}
           <button
             onClick={() => setOpen(true)}
-            className="group flex min-h-[340px] flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-ink/15 text-muted transition hover:border-ink/40 hover:text-ink"
+            className="press group flex min-h-[340px] flex-col items-center justify-center gap-4 rounded-[26px] border-2 border-dashed border-ink/15 text-muted transition-colors hover:border-ink/30 hover:bg-white/50 hover:text-ink"
           >
-            <span className="flex items-end gap-1.5 transition group-hover:-translate-y-1">
+            <span className="flex items-end gap-1.5 transition duration-500 [transition-timing-function:var(--ease-spring)] group-hover:-translate-y-1.5 group-hover:scale-110">
               {["#c9b8ff", "#ff9bb8", "#ffd27a", "#9fd9c6"].map((col, k) => (
                 <NailSwatch key={col} color={col} w={18 + (k % 2) * 2} h={26 + (k % 2) * 4} />
               ))}
             </span>
-            <span className="font-display text-xl font-semibold">Cadastrar cliente</span>
+            <span className="font-display text-xl">Cadastrar cliente</span>
             <span className="max-w-[220px] text-center text-sm">Ganha calendário, prévia do feed, kit de marca e link de aprovação.</span>
           </button>
         </div>
@@ -132,14 +130,14 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
     <Link
       href={`/clientes/${client.id}`}
       style={brandVars(client.brand.primary, client.brand.soft)}
-      className="group block overflow-hidden rounded-3xl bg-surface ring-1 ring-line transition hover:-translate-y-1 hover:shadow-[0_24px_40px_-24px_rgba(31,27,38,.45)] hover:ring-brand/40"
+      className="lift zoom-img group block overflow-hidden rounded-[26px] bg-surface shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_10px_30px_-20px_rgba(0,0,0,.25)]"
     >
       <div className="bg-brand p-3 pb-0">
         <div className="grid grid-cols-3 gap-[2px] overflow-hidden rounded-t-xl bg-white/20">
           {Array.from({ length: 6 }, (_, k) => {
             const p = grid[k];
             return (
-              <span key={k} className="relative aspect-[3/4] bg-white/10">
+              <span key={k} className="relative aspect-[3/4] overflow-hidden bg-white/10">
                 {p?.media[0] && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.media[0]} alt="" className="h-full w-full object-cover" />
@@ -164,8 +162,8 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
           </span>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-xs">
-          {waiting > 0 && <span className="chip bg-[#fdf3dc] text-[#7a5600]">{waiting} em aprovação</span>}
-          {adjust > 0 && <span className="chip bg-[#fde8ec] text-[#8a2438]">{adjust} {adjust === 1 ? "ajuste" : "ajustes"}</span>}
+          {waiting > 0 && <span className="chip bg-ios-orange/15 text-[#9a5b00]">{waiting} em aprovação</span>}
+          {adjust > 0 && <span className="chip bg-ios-red/12 text-[#c2183f]">{adjust} {adjust === 1 ? "ajuste" : "ajustes"}</span>}
           <span className="chip bg-hush text-ink/70">{next ? `Próximo post ${relative(next.date!)}` : "Nada agendado"}</span>
         </div>
       </div>

@@ -100,11 +100,11 @@ export const STATUS_LABEL: Record<PostStatus, string> = {
 
 /** cor de cada status (usada em pontos, barras e colunas) */
 export const STATUS_COLOR: Record<PostStatus, string> = {
-  rascunho: "#A29DAB",
-  aprovacao: "#E0A526",
-  ajustes: "#E0526B",
-  aprovado: "#3FA97C",
-  publicado: "#4D5BD6",
+  rascunho: "#8E8E93",
+  aprovacao: "#FF9F0A",
+  ajustes: "#FF375F",
+  aprovado: "#34C759",
+  publicado: "#007AFF",
 };
 
 export const DEFAULT_PILLARS: Pillar[] = [

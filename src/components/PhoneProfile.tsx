@@ -103,7 +103,7 @@ export const GridTile = forwardRef<
       onClick={onClick}
       style={style}
       {...rest}
-      className={`group relative block aspect-[3/4] w-full overflow-hidden bg-[#eee] outline-none ${
+      className={`zoom-img group relative block aspect-[3/4] w-full overflow-hidden bg-[#eee] outline-none ${
         ghost ? "outline-2 outline-dashed -outline-offset-2 outline-brand" : ""
       } ${dragging ? "z-10 scale-105 shadow-2xl ring-2 ring-brand" : ""} focus-visible:ring-2 focus-visible:ring-brand ${className}`}
       aria-label={post.title || post.caption.slice(0, 40)}

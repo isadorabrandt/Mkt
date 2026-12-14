@@ -91,7 +91,7 @@ export default function CalendarBoard({
   const grid = (
     <div className="min-w-0 flex-1">
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="font-display text-[28px] font-semibold capitalize leading-none">{title}</h2>
+        <h2 className="font-display text-[30px] capitalize leading-none">{title}</h2>
         <div className="flex items-center">
           <button className="btn-quiet !p-1.5" onClick={() => shift(-1)} aria-label="Anterior"><ChevronLeft size={18} /></button>
           <button className="btn-quiet !px-2.5 !py-1 text-xs" onClick={() => setCursor(today)}>Hoje</button>
@@ -176,7 +176,7 @@ function DayCell({
     <div
       ref={setNodeRef}
       className={`group relative border-b border-r border-line p-1.5 transition-colors [&:nth-child(7n)]:border-r-0 ${tall ? "min-h-[420px]" : "min-h-[92px] md:min-h-[128px]"} ${
-        dim ? "bg-hush/70" : past ? "bg-[#fbfafc]" : "bg-surface"
+        dim ? "bg-black/[.015]" : past ? "bg-white/40" : "bg-white/70 hover:bg-white"
       } ${isOver ? "!bg-brand-soft" : ""}`}
     >
       <div className="mb-1 flex items-center justify-between">
@@ -208,7 +208,7 @@ function Card({ post, pillars, onOpen, big }: { post: Post; pillars: Pillar[]; o
   return (
     <button
       onClick={() => onOpen(post)}
-      className={`group/card relative flex w-full items-center gap-1.5 overflow-hidden rounded-lg bg-surface text-left ring-1 ring-line transition hover:ring-brand/40 ${big ? "flex-col items-stretch p-1.5" : "p-1"}`}
+      className={`group/card relative flex w-full items-center gap-1.5 overflow-hidden rounded-[10px] bg-surface text-left shadow-[0_0_0_.5px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.04)] transition duration-300 [transition-timing-function:var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-8px_rgba(0,0,0,.25)] active:scale-[.97] ${big ? "flex-col items-stretch p-1.5" : "p-1"}`}
       style={{ boxShadow: `inset 3px 0 0 ${pillar?.color ?? "transparent"}` }}
     >
       <span className={`relative shrink-0 overflow-hidden rounded-md bg-hush ${big ? "aspect-[4/5] w-full" : "h-9 w-7 md:h-10 md:w-8"}`}>
@@ -238,7 +238,7 @@ function IdeasTray({ ideas, pillars, onOpen }: { ideas: Post[]; pillars: Pillar[
   const { setNodeRef, isOver } = useDroppable({ id: "ideas" });
   return (
     <aside ref={setNodeRef} className={`panel shrink-0 p-3 transition xl:w-64 ${isOver ? "ring-2 ring-brand" : ""}`}>
-      <p className="flex items-center gap-1.5 px-1 font-display text-base font-semibold"><Lightbulb size={16} /> Banco de ideias</p>
+      <p className="flex items-center gap-1.5 px-1 font-display text-base"><Lightbulb size={16} className="text-ios-orange" /> Banco de ideias</p>
       <p className="px-1 pb-3 text-xs text-muted">Arraste uma ideia para um dia. Solte um post aqui para tirar a data.</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-2">
         {ideas.map((p) => <DraggableCard key={p.id} post={p} pillars={pillars} onOpen={onOpen} big />)}

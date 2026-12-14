@@ -55,59 +55,62 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [openEditor, setView]);
 
   async function copyLink() {
-    await navigator.clipboard.writeText(shareUrl);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      window.prompt("Copie o link do cliente:", shareUrl);
+      return;
+    }
     setCopied(true);
     toast(isDemo ? "Link copiado. No modo demonstração ele abre só neste navegador." : "Link do cliente copiado");
     setTimeout(() => setCopied(false), 2000);
   }
 
   return (
-    <div style={brandVars(client.brand.primary, client.brand.soft)} className="min-h-screen md:pl-[72px]">
-      {/* trilho de clientes */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center gap-2 border-t border-white/5 bg-ink px-3 md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-[72px] md:flex-col md:border-r md:border-t-0 md:px-0 md:py-4">
-        <Link href="/" className="hidden h-10 w-10 items-center justify-center md:flex" aria-label="Todos os clientes" title="Todos os clientes">
-          <Logo />
-        </Link>
-        <Link href="/" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white md:mt-2" aria-label="Todos os clientes" title="Todos os clientes">
-          <LayoutGrid size={19} />
-        </Link>
-        <div className="hidden h-px w-8 bg-white/10 md:my-2 md:block" />
-        <div className="no-scrollbar flex flex-1 items-center gap-3 overflow-x-auto md:flex-col md:overflow-y-auto md:overflow-x-visible">
-          {clients.map((c) => {
-            const active = c.id === client.id;
-            return (
-              <Link key={c.id} href={`/clientes/${c.id}?v=${view}`} className="group relative flex shrink-0 items-center justify-center" title={c.name}>
-                {active && <motion.span layoutId="rail-active" className="absolute -left-3 hidden h-8 w-1.5 rounded-r-full bg-white md:block" />}
-                <span className={`rounded-full transition ${active ? "ring-2 ring-white ring-offset-2 ring-offset-ink" : "opacity-70 group-hover:opacity-100"}`}>
-                  <Avatar client={c} size={40} />
-                </span>
-              </Link>
-            );
-          })}
-          <button onClick={() => setNewClient(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-white/25 text-white/60 transition hover:border-white hover:text-white" aria-label="Novo cliente" title="Novo cliente">
-            <Plus size={18} />
+    <div style={brandVars(client.brand.primary, client.brand.soft)} className="aurora min-h-screen md:pl-[92px]">
+      {/* dock de clientes: flutuante, translúcido */}
+      <nav className="glass-dark fixed inset-x-3 bottom-3 z-40 flex h-[64px] items-center gap-2 rounded-[26px] px-3 shadow-[0_20px_40px_-12px_rgba(0,0,0,.45),inset_0_0_0_.5px_rgba(255,255,255,.12)] md:inset-x-auto md:bottom-auto md:left-3 md:top-1/2 md:h-auto md:max-h-[calc(100vh-24px)] md:w-[68px] md:-translate-y-1/2 md:flex-col md:rounded-[28px] md:px-0 md:py-3">
+        <DockItem href="/" label="Todos os clientes">
+          <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/10 text-white/80">
+            <LayoutGrid size={20} />
+          </span>
+        </DockItem>
+        <span className="h-8 w-px shrink-0 bg-white/15 md:h-px md:w-8" />
+        <div className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto md:flex-col md:overflow-visible md:py-1">
+          {clients.map((c) => (
+            <DockItem key={c.id} href={`/clientes/${c.id}?v=${view}`} label={c.name} active={c.id === client.id}>
+              <Avatar client={c} size={44} />
+            </DockItem>
+          ))}
+          <button onClick={() => setNewClient(true)} className="group relative flex shrink-0 items-center justify-center p-1" aria-label="Novo cliente">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-white/30 text-white/70 transition duration-300 [transition-timing-function:var(--ease-spring)] group-hover:scale-110 group-hover:border-white group-hover:text-white group-active:scale-95">
+              <Plus size={19} />
+            </span>
+            <DockTip>Novo cliente</DockTip>
           </button>
         </div>
         {!isDemo && (
           <button
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/50 hover:text-white"
+            className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
             aria-label="Sair"
-            title="Sair"
             onClick={async () => {
               await supabase().auth.signOut();
               router.replace("/login");
             }}
           >
             <LogOut size={18} />
+            <DockTip>Sair</DockTip>
           </button>
         )}
       </nav>
 
       {isDemo && (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-brand px-4 py-1.5 text-center text-xs text-brand-ink">
-          <span><strong>Modo demonstração.</strong> Os dados ficam salvos só neste navegador.</span>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 pt-3 text-center text-xs text-muted">
+          <span className="rounded-full bg-fill px-3 py-1">
+            <strong className="text-ink">Modo demonstração</strong><span className="max-sm:hidden"> · os dados ficam salvos só neste navegador</span>
+          </span>
           <button
-            className="underline underline-offset-2 opacity-80 hover:opacity-100"
+            className="rounded-full px-2 py-1 font-medium text-brand hover:bg-fill"
             onClick={async () => {
               if (confirm("Apagar tudo e recarregar os dados de exemplo da Sutil?")) {
                 await store.resetDemo();
@@ -120,58 +123,79 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* cabeçalho do cliente */}
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 md:px-8">
-          <Avatar client={client} size={44} ring />
-          <div className="min-w-0 mr-auto">
-            <h1 className="truncate font-display text-[22px] font-semibold leading-tight">{client.name}</h1>
-            <div className="flex items-center gap-2 text-xs text-muted">
-              <span>@{client.handle}</span>
-              <span className="hidden items-center gap-0.5 sm:flex">
-                {client.brand.palette.slice(0, 6).map((s) => <NailSwatch key={s.hex} color={s.hex} w={9} h={12} title={s.name} />)}
-              </span>
+      {/* cabeçalho do cliente, translúcido */}
+      <header className="relative z-30 px-2 pt-2 md:sticky md:top-0 md:px-4">
+        <div className="glass mx-auto max-w-[1400px] rounded-[24px] px-4 pb-3 pt-3 shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_10px_30px_-18px_rgba(0,0,0,.25)] md:px-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+            <Avatar client={client} size={44} ring />
+            <div className="mr-auto min-w-0">
+              <h1 className="truncate font-display text-[22px] leading-tight">{client.name}</h1>
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span>@{client.handle}</span>
+                <span className="hidden items-center gap-0.5 sm:flex">
+                  {client.brand.palette.slice(0, 6).map((s) => <NailSwatch key={s.hex} color={s.hex} w={9} h={12} title={s.name} />)}
+                </span>
+              </div>
+            </div>
+            <button onClick={() => setPalette(true)} className="btn-line hidden text-muted lg:inline-flex">
+              <Search size={15} /> Buscar
+              <kbd className="ml-3 flex items-center gap-0.5 rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-medium"><Command size={11} />K</kbd>
+            </button>
+            <div className="flex items-center rounded-full" role="group">
+              <button onClick={copyLink} className="btn-line !rounded-r-none !pr-3" title={shareUrl}>
+                {copied ? <Check size={15} className="text-ios-green" /> : <Link2 size={15} />}
+                <span className="max-sm:hidden">{copied ? "Copiado" : "Link do cliente"}</span>
+              </button>
+              <a href={shareUrl} target="_blank" rel="noreferrer" className="btn-line !rounded-l-none !pl-2.5 !pr-3 border-l border-line" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
+                <ExternalLink size={15} />
+              </a>
+            </div>
+            <button onClick={() => setImporting(true)} className="btn-line" title="Criar vários posts a partir de um PDF">
+              <FileUp size={15} /> <span className="max-sm:hidden">Importar PDF</span>
+            </button>
+            <button onClick={() => openEditor(null)} className="btn-brand">
+              <Plus size={16} strokeWidth={2.4} /> Novo post
+            </button>
+          </div>
+          {/* abas no estilo de controle segmentado */}
+          <div className="no-scrollbar -mx-1 mt-3 overflow-x-auto px-1">
+            <div className="inline-flex gap-0.5 rounded-full bg-fill p-1">
+              {VIEWS.map((v) => {
+                const active = view === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    onClick={() => setView(v.id)}
+                    className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-95 ${active ? "text-ink" : "text-muted hover:text-ink"}`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="tab-pill"
+                        className="absolute inset-0 rounded-full bg-white shadow-[0_3px_10px_rgba(0,0,0,.10),0_0_0_.5px_rgba(0,0,0,.04)]"
+                        transition={{ type: "spring", stiffness: 480, damping: 36 }}
+                      />
+                    )}
+                    <span className="relative flex items-center gap-1.5">
+                      <v.icon size={15} strokeWidth={active ? 2.3 : 1.9} className={active ? "text-brand" : ""} />
+                      {v.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <button onClick={() => setPalette(true)} className="btn-line hidden text-muted lg:inline-flex">
-            <Search size={15} /> Buscar posts
-            <kbd className="ml-4 flex items-center gap-0.5 rounded-md bg-hush px-1.5 py-0.5 text-[11px]"><Command size={11} />K</kbd>
-          </button>
-          <button onClick={copyLink} className="btn-line" title={shareUrl}>
-            {copied ? <Check size={15} /> : <Link2 size={15} />}
-            <span className="max-sm:hidden">{copied ? "Copiado" : "Link do cliente"}</span>
-          </button>
-          <a href={shareUrl} target="_blank" rel="noreferrer" className="btn-line !px-2.5" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
-            <ExternalLink size={15} />
-          </a>
-          <button onClick={() => setImporting(true)} className="btn-line" title="Criar vários posts a partir de um PDF">
-            <FileUp size={15} /> <span className="max-sm:hidden">Importar PDF</span>
-          </button>
-          <button onClick={() => openEditor(null)} className="btn-brand">
-            <Plus size={16} /> Novo post
-          </button>
-        </div>
-        <div className="no-scrollbar mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-4 pt-3 md:px-8">
-          {VIEWS.map((v) => {
-            const active = view === v.id;
-            return (
-              <button
-                key={v.id}
-                onClick={() => setView(v.id)}
-                className={`relative flex shrink-0 items-center gap-2 px-3 pb-3 pt-1 text-sm font-medium transition ${active ? "text-ink" : "text-muted hover:text-ink"}`}
-              >
-                <v.icon size={16} strokeWidth={active ? 2.2 : 1.8} />
-                {v.label}
-                {active && <motion.span layoutId="tab-underline" className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-brand" />}
-              </button>
-            );
-          })}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1400px] px-4 pb-28 pt-6 md:px-8 md:pb-16">
+      <main className="mx-auto max-w-[1400px] px-4 pb-28 pt-6 md:px-6 md:pb-16">
         <AnimatePresence mode="wait">
-          <motion.div key={view} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+          <motion.div
+            key={view}
+            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, filter: "blur(2px)" }}
+            transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+          >
             {children}
           </motion.div>
         </AnimatePresence>
@@ -186,12 +210,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Logo({ dark = false }: { dark?: boolean }) {
+/** ícone do dock: cresce ao passar o mouse, como no Mac */
+function DockItem({ href, label, active, children }: { href: string; label: string; active?: boolean; children: React.ReactNode }) {
   return (
-    <span className="flex items-end gap-[3px]" aria-hidden>
-      {["#c9b8ff", "#ff9bb8", "#ffd27a"].map((c, i) => (
-        <span key={c} className="nail" style={{ width: 8, height: 14 + (i === 1 ? 4 : 0), background: dark ? "#1f1b26" : c }} />
-      ))}
+    <Link href={href} className="group relative flex shrink-0 items-center justify-center p-1" aria-label={label} aria-current={active ? "page" : undefined}>
+      <span className={`block rounded-full transition duration-300 [transition-timing-function:var(--ease-spring)] group-hover:scale-[1.14] group-active:scale-95 ${active ? "" : "opacity-75 group-hover:opacity-100"}`}>
+        {children}
+      </span>
+      {active && <motion.span layoutId="dock-dot" className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-white md:-left-0.5 md:bottom-auto md:top-1/2 md:-translate-y-1/2" />}
+      <DockTip>{label}</DockTip>
+    </Link>
+  );
+}
+
+function DockTip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 z-50 hidden -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-lg bg-black/85 px-2.5 py-1 text-xs font-medium text-white opacity-0 backdrop-blur transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 md:block">
+      {children}
     </span>
   );
 }
