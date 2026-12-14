@@ -90,7 +90,7 @@ export default function FeedPlanner() {
       {/* esquerda: controles */}
       <div className="space-y-5 lg:order-1">
         <div>
-          <h2 className="font-display text-2xl font-semibold">Planejador do feed</h2>
+          <h2 className="font-display text-[30px] leading-tight">Planejador do feed</h2>
           <p className="mt-1 max-w-xs text-sm text-muted">
             Arraste os quadrados para mudar a ordem. As datas ficam no lugar e os posts trocam entre si. Os já publicados ficam fixos.
           </p>

@@ -10,6 +10,7 @@ import {
 import { isDemo, store, supabase } from "@/lib/store";
 import { useWorkspace, type View } from "@/lib/workspace";
 import { brandVars } from "@/lib/colors";
+import { usePointerFx } from "@/lib/usePointerFx";
 import { Avatar, Modal, NailSwatch, StatusDot, Toaster } from "./ui";
 import PostEditor from "./PostEditor";
 import ImportPdf from "./ImportPdf";
@@ -34,6 +35,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [newClient, setNewClient] = useState(false);
   const [copied, setCopied] = useState(false);
   const [setup, setSetup] = useState(false);
+  const [hoverTab, setHoverTab] = useState<View | null>(null);
+  usePointerFx();
 
   useEffect(() => {
     const open = () => setSetup(true);
@@ -141,7 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
             <Avatar client={client} size={44} ring />
             <div className="mr-auto min-w-0">
-              <h1 className="truncate font-display text-[22px] leading-tight">{client.name}</h1>
+              <h1 className="truncate font-display text-[24px] leading-tight">{client.name}</h1>
               <div className="flex items-center gap-2 text-xs text-muted">
                 <span>@{client.handle}</span>
                 <span className="hidden items-center gap-0.5 sm:flex">
@@ -171,15 +174,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           {/* abas no estilo de controle segmentado */}
           <div className="no-scrollbar -mx-1 mt-3 overflow-x-auto px-1">
-            <div className="inline-flex gap-0.5 rounded-full bg-fill p-1">
+            <div className="inline-flex gap-0.5 rounded-full bg-fill p-1" onMouseLeave={() => setHoverTab(null)}>
               {VIEWS.map((v) => {
                 const active = view === v.id;
                 return (
                   <button
                     key={v.id}
                     onClick={() => setView(v.id)}
+                    onMouseEnter={() => setHoverTab(v.id)}
                     className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-95 ${active ? "text-ink" : "text-muted hover:text-ink"}`}
                   >
+                    {hoverTab === v.id && !active && (
+                      <motion.span layoutId="tab-hover" className="absolute inset-0 rounded-full bg-white/55" transition={{ type: "spring", stiffness: 520, damping: 40 }} />
+                    )}
                     {active && (
                       <motion.span
                         layoutId="tab-pill"

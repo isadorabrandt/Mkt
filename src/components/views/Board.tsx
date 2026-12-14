@@ -81,8 +81,8 @@ export default function Board() {
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragging(posts.find((p) => p.id === e.active.id) ?? null)} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-5 md:px-0">
-          {STATUS_ORDER.map((s) => (
-            <Column key={s} status={s} posts={list.filter((p) => p.status === s)} onOpen={openEditor} />
+          {STATUS_ORDER.map((s, i) => (
+            <Column key={s} index={i} status={s} posts={list.filter((p) => p.status === s)} onOpen={openEditor} />
           ))}
         </div>
         <DragOverlay>{dragging && <div className="w-60 rotate-2"><Card post={dragging} onOpen={() => {}} /></div>}</DragOverlay>
@@ -91,10 +91,10 @@ export default function Board() {
   );
 }
 
-function Column({ status, posts, onOpen }: { status: PostStatus; posts: Post[]; onOpen: (p: Post) => void }) {
+function Column({ status, posts, onOpen, index }: { status: PostStatus; posts: Post[]; onOpen: (p: Post) => void; index: number }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section ref={setNodeRef} className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-[22px] p-2 transition md:w-auto md:max-w-none ${isOver ? "bg-brand-soft scale-[1.01]" : "bg-fill/50"} duration-300`}>
+    <section ref={setNodeRef} style={{ ["--i" as string]: index }} className={`rise flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-[22px] p-2 transition md:w-auto md:max-w-none ${isOver ? "bg-brand-soft scale-[1.01]" : "bg-fill/50"} duration-300`}>
       <header className="px-2 pb-2.5 pt-1.5">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[status] }} />

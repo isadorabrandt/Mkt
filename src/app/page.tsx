@@ -14,6 +14,7 @@ import { addDays, relative, todayISO } from "@/lib/dates";
 import { brandVars } from "@/lib/colors";
 import { Avatar, NailSwatch, Spinner } from "@/components/ui";
 import NewClientModal from "@/components/NewClientModal";
+import { usePointerFx } from "@/lib/usePointerFx";
 
 export default function Home() {
   const ready = useAuthReady();
@@ -21,6 +22,7 @@ export default function Home() {
   const [data, setData] = useState<{ clients: Client[]; posts: Post[] } | null>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  usePointerFx();
 
   useEffect(() => {
     if (!ready) return;
@@ -62,7 +64,7 @@ export default function Home() {
       )}
 
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 pt-8">
-        <span className="font-display text-[17px]">Estúdio</span>
+        <span className="font-display text-[20px]">Estúdio</span>
         {!isDemo && (
           <button
             className="btn-quiet ml-auto"
@@ -79,7 +81,7 @@ export default function Home() {
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-10">
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           <div className="mr-auto">
-            <h1 className="font-display text-[44px] leading-[1.02] md:text-[56px]">Seus clientes</h1>
+            <h1 className="font-display text-[48px] leading-[1] md:text-[68px]">Seus clientes</h1>
             <p className="mt-3 text-[15px] text-muted">
               {totals.week} posts nos próximos 7 dias, {totals.waiting} esperando aprovação
               {totals.adjust > 0 && `, ${totals.adjust} com ajuste pedido`}.
@@ -130,7 +132,7 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
     <Link
       href={`/clientes/${client.id}`}
       style={brandVars(client.brand.primary, client.brand.soft)}
-      className="lift zoom-img group block overflow-hidden rounded-[26px] bg-surface shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_10px_30px_-20px_rgba(0,0,0,.25)]"
+      className="tilt spot zoom-img group block overflow-hidden rounded-[26px] bg-surface shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_10px_30px_-20px_rgba(0,0,0,.25)]"
     >
       <div className="bg-brand p-3 pb-0">
         <div className="grid grid-cols-3 gap-[2px] overflow-hidden rounded-t-xl bg-white/20">

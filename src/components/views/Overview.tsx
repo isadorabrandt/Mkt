@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
+import { motion } from "motion/react";
 import { AlertCircle, ArrowUpRight, Clock, MessageSquareText } from "lucide-react";
 import { useWorkspace, scheduled, ideas } from "@/lib/workspace";
 import { STATUS_COLOR, STATUS_LABEL, STATUS_ORDER, FORMAT_LABEL, type Post } from "@/lib/types";
 import { MONTHS, WEEKDAYS, addDays, diffDays, formatLong, relative, todayISO, fromISO } from "@/lib/dates";
-import { PillarTag, StatusChip } from "../ui";
+import { AnimatedNumber, PillarTag, StatusChip, rise } from "../ui";
 
 export default function Overview() {
   const { client, posts, openEditor, setView } = useWorkspace();
@@ -47,7 +48,7 @@ export default function Overview() {
   return (
     <div className="grid gap-5 lg:grid-cols-12">
       {/* próximo post */}
-      <section className="panel overflow-hidden lg:col-span-7">
+      <section style={rise(0)} className="rise panel overflow-hidden lg:col-span-7">
         {next ? (
           <button onClick={() => openEditor(next)} className="zoom-img group grid w-full text-left sm:grid-cols-[220px_1fr]">
             <div className="relative aspect-[4/3] overflow-hidden bg-hush sm:aspect-auto">
@@ -58,7 +59,7 @@ export default function Overview() {
             </div>
             <div className="flex flex-col p-6">
               <p className="text-sm text-muted">Próximo post</p>
-              <p className="mt-1 font-display text-[48px] leading-none text-brand">
+              <p className="mt-1 font-display text-[56px] leading-none text-brand">
                 {relative(next.date!)}
               </p>
               <p className="mt-2 text-sm text-ink/80">{formatLong(next.date!)}{next.time && `, às ${next.time}`}</p>
@@ -81,18 +82,18 @@ export default function Overview() {
       </section>
 
       {/* aprovação do mês */}
-      <section className="panel p-6 lg:col-span-5">
+      <section style={rise(1)} className="rise panel p-6 lg:col-span-5">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-lg font-semibold">Aprovação de {monthName}</h2>
           <span className="tabular text-sm text-muted">{month.length} posts</span>
         </div>
         <div className="mt-5 flex items-end gap-3">
-          <span className="tabular font-display text-[64px] leading-none">{Math.round(approvedShare * 100)}%</span>
+          <AnimatedNumber value={Math.round(approvedShare * 100)} suffix="%" className="font-display text-[68px] leading-none" />
           <span className="pb-1.5 text-sm text-muted">aprovado ou publicado</span>
         </div>
         <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-hush">
           {byStatus.map(({ s, n }) => n > 0 && (
-            <div key={s} style={{ width: `${(n / Math.max(1, month.length)) * 100}%`, background: STATUS_COLOR[s] }} title={`${STATUS_LABEL[s]}: ${n}`} />
+            <motion.div key={s} initial={{ width: 0 }} animate={{ width: `${(n / Math.max(1, month.length)) * 100}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }} style={{ background: STATUS_COLOR[s] }} title={`${STATUS_LABEL[s]}: ${n}`} />
           ))}
         </div>
         <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -100,14 +101,14 @@ export default function Overview() {
             <li key={s} className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[s] }} />
               <span className="text-ink/80">{STATUS_LABEL[s]}</span>
-              <span className="tabular ml-auto font-medium">{n}</span>
+              <AnimatedNumber value={n} className="ml-auto font-medium" />
             </li>
           ))}
         </ul>
       </section>
 
       {/* ritmo */}
-      <section className="panel p-6 lg:col-span-7">
+      <section style={rise(2)} className="rise panel p-6 lg:col-span-7">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-semibold">Próximas duas semanas</h2>
           {gaps.worst >= 3 ? (
@@ -144,7 +145,7 @@ export default function Overview() {
       </section>
 
       {/* pilares */}
-      <section className="panel p-6 lg:col-span-5">
+      <section style={rise(3)} className="rise panel p-6 lg:col-span-5">
         <h2 className="font-display text-lg font-semibold">Mix de pilares em {monthName}</h2>
         <p className="text-sm text-muted">Equilíbrio entre os tipos de conteúdo do mês.</p>
         <div className="mt-5 space-y-3">
@@ -152,16 +153,16 @@ export default function Overview() {
             <div key={pl.id} className="grid grid-cols-[110px_1fr_28px] items-center gap-3 text-sm">
               <span className="flex items-center gap-2 truncate"><span className="nail h-2.5 w-2.5 shrink-0" style={{ background: pl.color }} />{pl.name}</span>
               <span className="h-2.5 overflow-hidden rounded-full bg-hush">
-                <span className="block h-full rounded-full transition-all" style={{ width: `${(n / pillarTotal) * 100}%`, background: pl.color }} />
+                <motion.span className="block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${(n / pillarTotal) * 100}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} style={{ background: pl.color }} />
               </span>
-              <span className="tabular text-right font-medium">{n}</span>
+              <AnimatedNumber value={n} className="text-right font-medium" />
             </div>
           ))}
         </div>
       </section>
 
       {/* o que precisa de atenção */}
-      <section className="panel p-6 lg:col-span-12">
+      <section style={rise(4)} className="rise panel p-6 lg:col-span-12">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-lg font-semibold">Precisa da sua atenção</h2>
           <button className="text-sm font-medium text-brand" onClick={() => setView("quadro")}>Ver aprovações</button>

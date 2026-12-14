@@ -11,7 +11,7 @@ export function luminance(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export const readableOn = (hex: string) => (luminance(hex) > 0.45 ? "#1f1b26" : "#ffffff");
+export const readableOn = (hex: string) => (luminance(hex) > 0.36 ? "#1c1c1e" : "#ffffff");
 
 /** variáveis CSS que tingem a interface com a cor do cliente */
 export function brandVars(primary: string, soft: string): React.CSSProperties {

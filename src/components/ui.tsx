@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { useEffect, useRef } from "react";
+import { AnimatePresence, animate, motion, useDragControls, useInView } from "motion/react";
 import { Check, X } from "lucide-react";
 import type { Client, Pillar, PostStatus } from "@/lib/types";
 import { STATUS_COLOR, STATUS_LABEL } from "@/lib/types";
@@ -288,3 +288,26 @@ export function Segmented<T extends string>({
     </div>
   );
 }
+
+/** número que conta até o valor final quando aparece na tela */
+export function AnimatedNumber({ value, suffix = "", className = "" }: { value: number; suffix?: string; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true });
+  const last = useRef(0);
+  useEffect(() => {
+    if (!inView || !ref.current) return;
+    const controls = animate(last.current, value, {
+      duration: 1.1,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => {
+        if (ref.current) ref.current.textContent = Math.round(v).toLocaleString("pt-BR") + suffix;
+      },
+    });
+    last.current = value;
+    return () => controls.stop();
+  }, [inView, value, suffix]);
+  return <span ref={ref} className={`tabular ${className}`}>0{suffix}</span>;
+}
+
+/** estilo da entrada em sequência: style={rise(2)} */
+export const rise = (i: number) => ({ ["--i" as string]: i }) as React.CSSProperties;

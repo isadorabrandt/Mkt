@@ -125,6 +125,11 @@ export const GridTile = forwardRef<
           {locked && <Lock size={9} className="ml-auto opacity-80" />}
         </span>
       )}
+      {onClick && !ghost && !dragging && (
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition duration-300 group-hover:bg-black/20 group-hover:opacity-100">
+          <span className="translate-y-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-lg backdrop-blur transition duration-300 group-hover:translate-y-0">Ver post</span>
+        </span>
+      )}
       {ghost && <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-1.5 text-[9px] font-semibold text-brand-ink">{ghostLabel}</span>}
     </button>
   );

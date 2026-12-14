@@ -7,7 +7,7 @@ import { readableOn } from "@/lib/colors";
 import { useWorkspace } from "@/lib/workspace";
 import { store, uid } from "@/lib/store";
 import type { Brand, Client } from "@/lib/types";
-import { Avatar, NailSwatch } from "../ui";
+import { Avatar, NailSwatch, rise } from "../ui";
 
 export default function BrandKit() {
   const { client, updateClient, toast } = useWorkspace();
@@ -55,7 +55,7 @@ export default function BrandKit() {
   return (
     <div className="grid gap-5 pb-20 lg:grid-cols-12">
       {/* perfil */}
-      <section className="panel p-6 lg:col-span-5">
+      <section style={rise(0)} className="rise panel p-6 lg:col-span-5">
         <h2 className="font-display text-lg font-semibold">Perfil do Instagram</h2>
         <p className="text-sm text-muted">Aparece no topo da prévia do feed.</p>
         <div className="mt-5 flex items-center gap-4">
@@ -78,7 +78,7 @@ export default function BrandKit() {
       </section>
 
       {/* paleta */}
-      <section className="panel p-6 lg:col-span-7">
+      <section style={rise(1)} className="rise panel p-6 lg:col-span-7">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-lg font-semibold">Paleta</h2>
           <span className="text-xs text-muted">Passe o mouse para editar · clique no código para copiar</span>
@@ -139,7 +139,7 @@ export default function BrandKit() {
       </section>
 
       {/* logos */}
-      <section className="panel p-6 lg:col-span-7">
+      <section style={rise(2)} className="rise panel p-6 lg:col-span-7">
         <h2 className="font-display text-lg font-semibold">Logos e variações</h2>
         <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
           {d.brand.logos.map((src) => (
@@ -160,7 +160,7 @@ export default function BrandKit() {
       </section>
 
       {/* tom de voz e fontes */}
-      <section className="panel p-6 lg:col-span-5">
+      <section style={rise(3)} className="rise panel p-6 lg:col-span-5">
         <h2 className="font-display text-lg font-semibold">Tom de voz</h2>
         <textarea className="field mt-3 min-h-28 leading-relaxed" value={d.brand.voice} onChange={(e) => setB({ voice: e.target.value })} placeholder="Como a marca fala com o público?" />
         <h3 className="mt-5 text-sm font-semibold">Fontes</h3>
@@ -177,7 +177,7 @@ export default function BrandKit() {
       </section>
 
       {/* pilares */}
-      <section className="panel p-6 lg:col-span-6">
+      <section style={rise(4)} className="rise panel p-6 lg:col-span-6">
         <h2 className="font-display text-lg font-semibold">Pilares de conteúdo</h2>
         <p className="text-sm text-muted">Organizam o calendário por cor e alimentam o mix da visão geral.</p>
         <div className="mt-4 space-y-2">
@@ -196,7 +196,7 @@ export default function BrandKit() {
       </section>
 
       {/* hashtags */}
-      <section className="panel p-6 lg:col-span-6">
+      <section style={rise(5)} className="rise panel p-6 lg:col-span-6">
         <h2 className="font-display text-lg font-semibold">Grupos de hashtags</h2>
         <p className="text-sm text-muted">Inseridos com um clique no editor de post.</p>
         <div className="mt-4 space-y-3">

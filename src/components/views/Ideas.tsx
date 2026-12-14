@@ -5,6 +5,7 @@ import { CalendarPlus, Plus } from "lucide-react";
 import { useWorkspace, ideas as ideasOf } from "@/lib/workspace";
 import { FORMAT_LABEL } from "@/lib/types";
 import { todayISO } from "@/lib/dates";
+import { rise } from "../ui";
 
 export default function Ideas() {
   const { client, posts, savePost, openEditor, updatePost, toast } = useWorkspace();
@@ -58,10 +59,10 @@ export default function Ideas() {
         <p className="py-16 text-center text-sm text-muted">Nenhuma ideia aqui. Anote a primeira no campo acima.</p>
       ) : (
         <div className="columns-2 gap-4 sm:columns-3 lg:columns-4 xl:columns-5">
-          {list.map((p) => {
+          {list.map((p, idx) => {
             const pl = client.brand.pillars.find((x) => x.id === p.pillar);
             return (
-              <article key={p.id} className="panel lift zoom-img mb-4 break-inside-avoid overflow-hidden">
+              <article key={p.id} style={rise(Math.min(idx, 12))} className="rise panel lift zoom-img mb-4 break-inside-avoid overflow-hidden">
                 <button onClick={() => openEditor(p)} className="block w-full overflow-hidden text-left">
                   {p.media[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element

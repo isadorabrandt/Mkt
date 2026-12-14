@@ -15,6 +15,7 @@ import { Phone, ProfileHeader, GridTile } from "@/components/PhoneProfile";
 import CalendarBoard from "@/components/views/CalendarBoard";
 import { Modal, Segmented, Spinner, StatusChip } from "@/components/ui";
 import DownloadButton from "@/components/DownloadButton";
+import { usePointerFx } from "@/lib/usePointerFx";
 
 type Tab = "feed" | "calendario" | "lista";
 
@@ -25,6 +26,7 @@ export default function SharedPage() {
   const [tab, setTab] = useState<Tab>("feed");
   const [open, setOpen] = useState<Post | null>(null);
   const [reviewing, setReviewing] = useState(false);
+  usePointerFx();
 
   const load = useCallback(() => {
     store.getShared(token).then(setView).catch(() => setView(null));
@@ -62,7 +64,7 @@ export default function SharedPage() {
           ) : null}
           <div className="mr-auto">
             <p className="text-sm opacity-75">Planejamento de conteúdo</p>
-            <h1 className="font-display text-4xl font-semibold leading-tight">{client.name}</h1>
+            <h1 className="font-display text-[44px] leading-[1.05] md:text-[56px]">{client.name}</h1>
           </div>
           {pending.length > 0 ? (
             <motion.button
