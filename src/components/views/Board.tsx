@@ -66,7 +66,8 @@ export default function Board() {
           className="btn-ink"
           href={`https://wa.me/?text=${encodeURIComponent(message)}`}
           onClick={(e) => {
-            if (isDemo) {
+            // sem link rápido (ou no modo demonstração), abre a tela de acessos para mandar um convite
+            if (isDemo || client.public_link === false) {
               e.preventDefault();
               window.dispatchEvent(new Event("abrir-guia-link"));
             }

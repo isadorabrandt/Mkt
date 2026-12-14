@@ -46,6 +46,7 @@ export interface Client {
   following: number;
   brand: Brand;
   share_token: string;
+  public_link?: boolean; // link sem login ligado/desligado
   created_at: string;
 }
 
@@ -125,3 +126,22 @@ export const emptyBrand = (): Brand => ({
   pillars: DEFAULT_PILLARS.map((p) => ({ ...p })),
   hashtags: [],
 });
+
+/** o que a pessoa logada pode acessar */
+export interface Access {
+  admin: boolean;
+  clients: Pick<Client, "id" | "name" | "handle" | "avatar_url" | "brand">[];
+}
+
+export interface ClientAccess {
+  members: { user_id: string; email: string; since: string; last_sign_in: string | null }[];
+  invites: { code: string; expires_at: string }[];
+}
+
+export interface InviteInfo {
+  name: string;
+  handle: string;
+  avatar_url: string | null;
+  primary: string | null;
+  soft: string | null;
+}

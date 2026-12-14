@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Client, Comment, NewClient, Post, PostInput, SharedView } from "./types";
+import type { Access, Client, ClientAccess, Comment, InviteInfo, NewClient, Post, PostInput, SharedView } from "./types";
 import { sutilSeed } from "./seed";
 
 /**
@@ -300,6 +300,83 @@ export const store = {
     const { error } = await supabase().storage.from("media").upload(path, blob, { contentType: blob.type || "image/jpeg" });
     if (error) throw error;
     return supabase().storage.from("media").getPublicUrl(path).data.publicUrl;
+  },
+
+  /* ---------- Contas e acessos ---------- */
+
+  async myAccess(): Promise<Access> {
+    if (isDemo) return { admin: true, clients: [] };
+    const { data, error } = await supabase().rpc("my_access");
+    if (error) throw error;
+    return data as Access;
+  },
+
+  async signOut() {
+    if (!isDemo) await supabase().auth.signOut();
+  },
+
+  async inviteInfo(code: string): Promise<InviteInfo | null> {
+    if (isDemo) return null;
+    const { data, error } = await supabase().rpc("invite_info", { p_code: code });
+    if (error) throw error;
+    return (data as InviteInfo) ?? null;
+  },
+
+  async acceptInvite(code: string): Promise<string | null> {
+    if (isDemo) return null;
+    const { data, error } = await supabase().rpc("accept_invite", { p_code: code });
+    if (error) throw error;
+    return (data as string) ?? null;
+  },
+
+  async createInvite(clientId: string): Promise<string> {
+    if (isDemo) return "convite-de-demonstracao";
+    const { data, error } = await supabase().rpc("create_client_invite", { p_client_id: clientId });
+    if (error) throw error;
+    return data as string;
+  },
+
+  async clientAccess(clientId: string): Promise<ClientAccess> {
+    if (isDemo) return { members: [], invites: [] };
+    const { data, error } = await supabase().rpc("client_access", { p_client_id: clientId });
+    if (error) throw error;
+    return (data as ClientAccess) ?? { members: [], invites: [] };
+  },
+
+  async removeMember(clientId: string, userId: string) {
+    if (isDemo) return;
+    const { error } = await supabase().rpc("remove_client_member", { p_client_id: clientId, p_user_id: userId });
+    if (error) throw error;
+  },
+
+  async revokeInvite(code: string) {
+    if (isDemo) return;
+    const { error } = await supabase().rpc("revoke_client_invite", { p_code: code });
+    if (error) throw error;
+  },
+
+  /** portal do cliente logado */
+  async memberPortal(clientId: string): Promise<SharedView | null> {
+    if (isDemo) {
+      const db = await readDB();
+      const c = db.clients.find((x) => x.id === clientId);
+      return c ? this.getShared(c.share_token) : null;
+    }
+    const { data, error } = await supabase().rpc("member_portal", { p_client_id: clientId });
+    if (error) throw error;
+    return (data as SharedView) ?? null;
+  },
+
+  async memberFeedback(postId: string, approve: boolean, text: string): Promise<void> {
+    if (isDemo) {
+      const db = await readDB();
+      const p = db.posts.find((x) => x.id === postId);
+      const c = db.clients.find((x) => x.id === p?.client_id);
+      if (c) return this.clientFeedback(c.share_token, postId, approve, text);
+      return;
+    }
+    const { error } = await supabase().rpc("member_post_feedback", { p_post_id: postId, p_approve: approve, p_comment: text });
+    if (error) throw error;
   },
 
   /* ---------- Link do cliente ---------- */

@@ -16,6 +16,7 @@ import PostEditor from "./PostEditor";
 import ImportPdf from "./ImportPdf";
 import NewClientModal from "./NewClientModal";
 import ShareSetupModal from "./ShareSetupModal";
+import AccessModal from "./AccessModal";
 import type { Post } from "@/lib/types";
 
 export const VIEWS: { id: View; label: string; icon: typeof CalendarDays; key: string }[] = [
@@ -33,13 +34,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [palette, setPalette] = useState(false);
   const [newClient, setNewClient] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [setup, setSetup] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
   const [hoverTab, setHoverTab] = useState<View | null>(null);
   usePointerFx();
 
   useEffect(() => {
-    const open = () => setSetup(true);
+    const open = () => (isDemo ? setSetup(true) : setAccessOpen(true));
     window.addEventListener("abrir-guia-link", open);
     return () => window.removeEventListener("abrir-guia-link", open);
   }, []);
@@ -65,20 +66,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [openEditor, setView]);
 
-  async function copyLink() {
-    if (isDemo) {
-      setSetup(true);
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch {
-      window.prompt("Copie o link do cliente:", shareUrl);
-      return;
-    }
-    setCopied(true);
-    toast("Link do cliente copiado");
-    setTimeout(() => setCopied(false), 2000);
+  function openAccess() {
+    if (isDemo) setSetup(true);
+    else setAccessOpen(true);
   }
 
   return (
@@ -157,9 +147,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <kbd className="ml-3 flex items-center gap-0.5 rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-medium"><Command size={11} />K</kbd>
             </button>
             <div className="flex items-center rounded-full" role="group">
-              <button onClick={copyLink} className="btn-line !rounded-r-none !pr-3" title={shareUrl}>
-                {copied ? <Check size={15} className="text-ios-green" /> : <Link2 size={15} />}
-                <span className="max-sm:hidden">{copied ? "Copiado" : "Link do cliente"}</span>
+              <button onClick={openAccess} className="btn-line !rounded-r-none !pr-3" title="Contas e links de acesso do cliente">
+                <Link2 size={15} />
+                <span className="max-sm:hidden">Acesso do cliente</span>
               </button>
               <a href={shareUrl} target="_blank" rel="noreferrer" className="btn-line !rounded-l-none !pl-2.5 !pr-3 border-l border-line" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
                 <ExternalLink size={15} />
@@ -225,6 +215,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <NewClientModal open={newClient} onClose={() => setNewClient(false)} onCreated={(c) => (window.location.href = `/clientes/${c.id}?v=marca`)} />
       <ShareSetupModal open={setup} onClose={() => setSetup(false)} shareUrl={shareUrl} />
+      <AccessModal open={accessOpen} onClose={() => setAccessOpen(false)} />
       <Toaster toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

@@ -13,7 +13,13 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 - **Kit de marca** por cliente: perfil, paleta (a cor principal tinge a interface), logos, fontes, tom de voz, pilares e grupos de hashtags.
 - Busca e comandos com **⌘K / Ctrl+K**, **N** para novo post e **1–6** para trocar de aba. Desfazer ao excluir.
 
-**Para o cliente** (link `/c/<token>`, sem login)
+**Acessos**
+- **Equipe (administradora):** entra em `/login`. A primeira conta é criada com um **código de ativação de uso único** (gerado direto no banco, nunca salvo no GitHub). Não existe cadastro público de equipe.
+- **Cliente:** recebe um **convite** (`/convite/<código>`, vale 14 dias e para uma conta) gerado em “Acesso do cliente”. Cria a própria senha e vê só aquela marca, sem rascunhos nem anotações internas.
+- **Link rápido sem login** (`/c/<token>`): opcional, pode ser desligado por cliente.
+- As regras ficam no banco (`supabase/002_papeis.sql`): mesmo criando uma conta por fora, ninguém vira administradora nem vê dados de outra marca.
+
+**Para o cliente** (área logada `/cliente` ou link rápido `/c/<token>`)
 - Abre direto na **prévia do perfil do Instagram** (no celular, ocupa a tela como no app).
 - Revisão **um post por vez**, em tela cheia no estilo dos stories, alternando entre o post e a posição dele no perfil: aprovar ou pedir ajuste com comentário.
 - **Baixar em alta qualidade**: cada post (imagem ou .zip do carrossel com a legenda) ou todos os aprovados de uma vez.
@@ -93,7 +99,8 @@ src/
     seed.ts                  dados de exemplo da Sutil
     workspace.tsx            estado da área do cliente
 public/demo/sutil/           artes e logos de exemplo
-supabase/schema.sql          banco de dados
+supabase/schema.sql          banco de dados (tabelas)
+supabase/002_papeis.sql      papéis: administradora, cliente, convites
 ```
 
 ## Ideias para as próximas versões
