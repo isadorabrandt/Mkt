@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Grid3x3, List, MessageCircle, Pencil, Sparkles, X } from "lucide-react";
-import { store } from "@/lib/store";
+import { isDemo, store } from "@/lib/store";
 import type { Client, Post, SharedView } from "@/lib/types";
 import { FORMAT_LABEL, STATUS_LABEL } from "@/lib/types";
 import { brandVars, readableOn } from "@/lib/colors";
@@ -35,8 +35,12 @@ export default function SharedPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-ink p-6 text-center text-white">
         <div>
-          <p className="font-display text-3xl font-semibold">Este link não está mais ativo</p>
-          <p className="mt-2 text-white/70">Peça um novo link para quem cuida das suas redes.</p>
+          <p className="font-display text-3xl font-semibold">Este link não está disponível</p>
+          <p className="mx-auto mt-2 max-w-md text-white/70">
+            {isDemo
+              ? "O sistema está em modo demonstração, então o link só abre no mesmo navegador em que os posts foram criados. Para enviar a clientes, conecte o Supabase (veja o README)."
+              : "Peça um novo link para quem cuida das suas redes."}
+          </p>
         </div>
       </main>
     );
@@ -79,8 +83,8 @@ export default function SharedPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8">
-        <div className="mb-8 flex justify-center">
+      <main className="mx-auto max-w-5xl px-4 py-5 md:py-8">
+        <div className="mb-5 flex justify-center md:mb-8">
           <Segmented<Tab>
             value={tab}
             onChange={setTab}
@@ -133,6 +137,7 @@ export default function SharedPage() {
           <ReviewMode
             client={client}
             queue={pending}
+            all={posts}
             token={token}
             onClose={() => {
               setReviewing(false);
@@ -147,25 +152,32 @@ export default function SharedPage() {
 
 function FeedTab({ client, posts, onOpen }: { client: Client; posts: Post[]; onOpen: (p: Post) => void }) {
   const grid = gridPosts(posts);
-  return (
-    <div className="grid items-start gap-8 md:grid-cols-[1fr_380px_1fr]">
-      <div className="hidden md:block" />
-      <Phone>
-        <ProfileHeader client={client} count={grid.length} />
-        <div className="grid grid-cols-3 gap-[2px]">
-          {grid.map((p) => <GridTile key={p.id} post={p} showMeta onClick={() => onOpen(p)} />)}
-        </div>
-      </Phone>
-      <div className="space-y-3 text-sm text-muted md:pt-10">
-        <p className="font-display text-lg font-semibold text-ink">Assim vai ficar o seu perfil</p>
-        <p>Os posts mais novos aparecem primeiro. Toque em um quadrado para ver a legenda completa e aprovar.</p>
-        <ul className="space-y-1.5">
-          {(["aprovacao", "ajustes", "aprovado", "publicado"] as const).map((s) => (
-            <li key={s}><StatusChip status={s} /></li>
-          ))}
-        </ul>
+  const profile = (
+    <>
+      <ProfileHeader client={client} count={grid.length} />
+      <div className="grid grid-cols-3 gap-[2px]">
+        {grid.map((p) => <GridTile key={p.id} post={p} showMeta onClick={() => onOpen(p)} />)}
       </div>
-    </div>
+    </>
+  );
+  return (
+    <>
+      {/* celular: o perfil ocupa a tela, como no app do Instagram */}
+      <div className="-mx-4 overflow-hidden bg-white md:hidden">{profile}</div>
+      <div className="hidden items-start gap-10 md:grid md:grid-cols-[1fr_380px_1fr]">
+        <div />
+        <Phone>{profile}</Phone>
+        <div className="space-y-3 pt-10 text-sm text-muted">
+          <p className="font-display text-lg font-semibold text-ink">Assim vai ficar o seu perfil</p>
+          <p>Os posts mais novos aparecem primeiro. Clique em um quadrado para ver a legenda completa e aprovar.</p>
+          <ul className="space-y-1.5">
+            {(["aprovacao", "ajustes", "aprovado", "publicado"] as const).map((st) => (
+              <li key={st}><StatusChip status={st} /></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -225,7 +237,8 @@ function Feedback({ post, token, client, onDone }: { post: Post; token: string; 
 }
 
 /** Revisão em tela cheia, no estilo dos stories: um post por vez. */
-function ReviewMode({ client, queue, token, onClose }: { client: Client; queue: Post[]; token: string; onClose: () => void }) {
+function ReviewMode({ client, queue, all, token, onClose }: { client: Client; queue: Post[]; all: Post[]; token: string; onClose: () => void }) {
+  const [inProfile, setInProfile] = useState(false);
   const [i, setI] = useState(0);
   const [results, setResults] = useState<Record<string, "ok" | "ajuste">>({});
   const [asking, setAsking] = useState(false);
@@ -234,6 +247,14 @@ function ReviewMode({ client, queue, token, onClose }: { client: Client; queue: 
   const [exitDir, setExitDir] = useState(1);
   const done = i >= queue.length;
   const post = queue[i];
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // no modo “no perfil”, rola até o post que está sendo revisado
+  useEffect(() => {
+    if (!inProfile || !post) return;
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-post="${post.id}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [inProfile, post]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -278,6 +299,12 @@ function ReviewMode({ client, queue, token, onClose }: { client: Client; queue: 
       </div>
       <div className="flex items-center gap-3 px-4 py-3">
         <span className="text-sm text-white/70">{done ? "Revisão concluída" : `${i + 1} de ${queue.length}`}</span>
+        {!done && (
+          <div className="mx-auto flex rounded-full bg-white/10 p-0.5 text-xs">
+            <button onClick={() => setInProfile(false)} className={`rounded-full px-3 py-1 ${!inProfile ? "bg-white text-ink" : "text-white/70"}`}>Post</button>
+            <button onClick={() => setInProfile(true)} className={`rounded-full px-3 py-1 ${inProfile ? "bg-white text-ink" : "text-white/70"}`}>No perfil</button>
+          </div>
+        )}
         <button onClick={onClose} className="ml-auto rounded-full p-1.5 hover:bg-white/10" aria-label="Fechar revisão"><X size={22} /></button>
       </div>
 
@@ -310,8 +337,19 @@ function ReviewMode({ client, queue, token, onClose }: { client: Client; queue: 
               exit="exit"
               className="w-full max-w-[400px] overflow-hidden rounded-3xl bg-white shadow-2xl"
             >
-              <div className="max-h-[calc(100vh-240px)] overflow-y-auto no-scrollbar">
-                <InstaPost post={post} client={client} compact />
+              <div ref={scrollRef} className="max-h-[calc(100vh-240px)] overflow-y-auto no-scrollbar">
+                {inProfile ? (
+                  <>
+                    <ProfileHeader client={client} count={gridPosts(all).length} />
+                    <div className="grid grid-cols-3 gap-[2px]">
+                      {gridPosts(all).map((p) => (
+                        <GridTile key={p.id} data-post={p.id} post={p} ghost={p.id === post.id} ghostLabel="este post" onClick={() => setInProfile(false)} />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <InstaPost post={post} client={client} compact />
+                )}
               </div>
             </motion.div>
           )}

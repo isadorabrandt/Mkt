@@ -50,49 +50,121 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
-/* ---------------- Modo demonstração ---------------- */
+/* ---------------- Modo demonstração ----------------
+ * Os dados ficam no IndexedDB do navegador (cabe bem mais que o localStorage,
+ * o que permite importar PDFs com dezenas de artes).
+ */
 
-const KEY = "planner-conteudo:v2";
+const KEY = "planner-conteudo:v3";
 type DemoDB = { clients: Client[]; posts: Post[] };
+let cache: DemoDB | null = null;
 
-function readDB(): DemoDB {
-  if (typeof window === "undefined") return { clients: [], posts: [] };
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  const { client, posts } = sutilSeed(uid, token);
-  const db = { clients: [client], posts };
-  writeDB(db);
-  return db;
+function idb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("estudio-planner", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
-function writeDB(db: DemoDB) {
+async function idbGet<T>(key: string): Promise<T | undefined> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const r = db.transaction("kv").objectStore("kv").get(key);
+    r.onsuccess = () => resolve(r.result as T | undefined);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function idbSet(key: string, value: unknown): Promise<void> {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Não foi possível salvar no navegador."));
+  });
+}
+
+let loading: Promise<DemoDB> | null = null;
+
+function readDB(): Promise<DemoDB> {
+  if (typeof window === "undefined") return Promise.resolve({ clients: [], posts: [] });
+  if (cache) return Promise.resolve(cache);
+  // uma única leitura mesmo com várias chamadas ao mesmo tempo
+  loading ??= (async () => {
+    const saved = await idbGet<DemoDB>(KEY);
+    if (saved) return (cache = saved);
+    const { client, posts } = sutilSeed(uid, token);
+    const db = { clients: [client], posts };
+    await writeDB(db);
+    return db;
+  })().finally(() => {
+    loading = null;
+  });
+  return loading;
+}
+
+async function writeDB(db: DemoDB) {
+  cache = db;
   try {
-    localStorage.setItem(KEY, JSON.stringify(db));
+    await idbSet(KEY, db);
   } catch {
-    throw new Error(
-      "O armazenamento do navegador encheu. No modo demonstração as imagens ficam no próprio navegador; conecte o Supabase para guardar na nuvem."
-    );
+    throw new Error("O navegador ficou sem espaço. Conecte o Supabase para guardar as artes na nuvem.");
   }
+}
+
+/** só para os testes automatizados e o botão “restaurar exemplo” */
+export async function demoSnapshot() {
+  return readDB();
 }
 
 /* ---------------- API usada pelas telas ---------------- */
 
 export const store = {
-  resetDemo() {
-    localStorage.removeItem(KEY);
+  async resetDemo() {
+    cache = null;
+    loading = null;
+    const db = await idb();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").delete(KEY);
+      tx.oncomplete = () => resolve();
+    });
+  },
+
+  async listAllPosts(): Promise<Post[]> {
+    if (isDemo) return (await readDB()).posts;
+    const { data, error } = await supabase().from("posts").select("*");
+    if (error) throw error;
+    return data as Post[];
+  },
+
+  /** cria vários posts de uma vez (importação de PDF) */
+  async createPosts(inputs: PostInput[]): Promise<Post[]> {
+    if (isDemo) {
+      const db = await readDB();
+      const now = new Date().toISOString();
+      const created = inputs.map((p) => ({ ...p, id: uid(), created_at: now }) as Post);
+      await writeDB({ ...db, posts: [...db.posts, ...created] });
+      return created;
+    }
+    const rows = inputs.map(({ id: _id, ...rest }) => rest);
+    const { data, error } = await supabase().from("posts").insert(rows).select();
+    if (error) throw error;
+    return data as Post[];
   },
 
   async listClients(): Promise<Client[]> {
-    if (isDemo) return [...readDB().clients].sort((a, b) => a.name.localeCompare(b.name));
+    if (isDemo) return [...(await readDB()).clients].sort((a, b) => a.name.localeCompare(b.name));
     const { data, error } = await supabase().from("clients").select("*").order("name");
     if (error) throw error;
     return data as Client[];
   },
 
   async getClient(id: string): Promise<Client | null> {
-    if (isDemo) return readDB().clients.find((c) => c.id === id) ?? null;
+    if (isDemo) return (await readDB()).clients.find((c) => c.id === id) ?? null;
     const { data, error } = await supabase().from("clients").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     return data as Client | null;
@@ -100,10 +172,10 @@ export const store = {
 
   async createClient(input: NewClient): Promise<Client> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       const c: Client = { ...input, id: uid(), share_token: token(), created_at: new Date().toISOString() };
       db.clients.push(c);
-      writeDB(db);
+      await writeDB(db);
       return c;
     }
     const { data, error } = await supabase().from("clients").insert(input).select().single();
@@ -113,9 +185,9 @@ export const store = {
 
   async updateClient(id: string, patch: Partial<Client>): Promise<void> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       db.clients = db.clients.map((c) => (c.id === id ? { ...c, ...patch } : c));
-      writeDB(db);
+      await writeDB(db);
       return;
     }
     const rest = { ...patch } as Record<string, unknown>;
@@ -128,10 +200,10 @@ export const store = {
 
   async deleteClient(id: string): Promise<void> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       db.clients = db.clients.filter((c) => c.id !== id);
       db.posts = db.posts.filter((p) => p.client_id !== id);
-      writeDB(db);
+      await writeDB(db);
       return;
     }
     const { error } = await supabase().from("clients").delete().eq("id", id);
@@ -139,7 +211,7 @@ export const store = {
   },
 
   async listPosts(clientId: string): Promise<Post[]> {
-    if (isDemo) return readDB().posts.filter((p) => p.client_id === clientId);
+    if (isDemo) return (await readDB()).posts.filter((p) => p.client_id === clientId);
     const { data, error } = await supabase().from("posts").select("*").eq("client_id", clientId);
     if (error) throw error;
     return data as Post[];
@@ -148,13 +220,13 @@ export const store = {
   /** cria ou atualiza; devolve o post salvo */
   async savePost(input: PostInput): Promise<Post> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       const existing = input.id ? db.posts.find((p) => p.id === input.id) : undefined;
       const post: Post = existing
         ? ({ ...existing, ...input } as Post)
         : ({ ...input, id: uid(), created_at: new Date().toISOString() } as Post);
       db.posts = existing ? db.posts.map((p) => (p.id === post.id ? post : p)) : [...db.posts, post];
-      writeDB(db);
+      await writeDB(db);
       return post;
     }
     const { id, ...rest } = input;
@@ -169,10 +241,10 @@ export const store = {
   /** atualiza data/horário de vários posts de uma vez (ex.: reordenar o feed) */
   async patchPosts(patches: { id: string; date: string | null; time: string | null }[]): Promise<void> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       const map = new Map(patches.map((p) => [p.id, p]));
       db.posts = db.posts.map((p) => (map.has(p.id) ? { ...p, ...map.get(p.id)! } : p));
-      writeDB(db);
+      await writeDB(db);
       return;
     }
     const results = await Promise.all(
@@ -184,13 +256,23 @@ export const store = {
 
   async deletePost(id: string): Promise<void> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       db.posts = db.posts.filter((p) => p.id !== id);
-      writeDB(db);
+      await writeDB(db);
       return;
     }
     const { error } = await supabase().from("posts").delete().eq("id", id);
     if (error) throw error;
+  },
+
+  /** salva uma imagem já pronta (ex.: página de PDF renderizada) */
+  async uploadBlob(blob: Blob): Promise<string> {
+    if (isDemo) return blobToDataUrl(blob);
+    const { data: auth } = await supabase().auth.getUser();
+    const path = `${auth.user?.id}/${uid()}.jpg`;
+    const { error } = await supabase().storage.from("media").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    return supabase().storage.from("media").getPublicUrl(path).data.publicUrl;
   },
 
   async uploadImage(file: File): Promise<string> {
@@ -207,7 +289,7 @@ export const store = {
 
   async getShared(shareToken: string): Promise<SharedView | null> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       const client = db.clients.find((c) => c.share_token === shareToken);
       if (!client) return null;
       const posts = db.posts
@@ -223,7 +305,7 @@ export const store = {
   /** cliente aprova (approve=true) ou pede ajuste; o comentário entra no histórico do post */
   async clientFeedback(shareToken: string, postId: string, approve: boolean, text: string): Promise<void> {
     if (isDemo) {
-      const db = readDB();
+      const db = await readDB();
       const client = db.clients.find((c) => c.share_token === shareToken);
       db.posts = db.posts.map((p) => {
         if (p.id !== postId || p.client_id !== client?.id) return p;
@@ -232,7 +314,7 @@ export const store = {
           : p.comments;
         return { ...p, status: approve ? "aprovado" : "ajustes", comments };
       });
-      writeDB(db);
+      await writeDB(db);
       return;
     }
     const { error } = await supabase().rpc("client_post_feedback", {

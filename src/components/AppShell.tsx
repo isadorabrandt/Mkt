@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  CalendarDays, Check, Columns3, Command, Grid3x3, LayoutDashboard, Lightbulb, Link2, LogOut, Palette, Plus, Search,
+  CalendarDays, Check, Columns3, Command, ExternalLink, FileUp, Grid3x3, LayoutDashboard, LayoutGrid, Lightbulb, Link2, LogOut, Palette, Plus, Search,
 } from "lucide-react";
 import { isDemo, store, supabase } from "@/lib/store";
 import { useWorkspace, type View } from "@/lib/workspace";
 import { brandVars } from "@/lib/colors";
 import { Avatar, Modal, NailSwatch, StatusDot, Toaster } from "./ui";
 import PostEditor from "./PostEditor";
+import ImportPdf from "./ImportPdf";
 import NewClientModal from "./NewClientModal";
 import type { Post } from "@/lib/types";
 
@@ -26,7 +27,7 @@ export const VIEWS: { id: View; label: string; icon: typeof CalendarDays; key: s
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const ws = useWorkspace();
-  const { client, clients, view, setView, openEditor, toasts, dismissToast, shareUrl, toast } = ws;
+  const { client, clients, view, setView, openEditor, toasts, dismissToast, shareUrl, toast, setImporting } = ws;
   const router = useRouter();
   const [palette, setPalette] = useState(false);
   const [newClient, setNewClient] = useState(false);
@@ -64,8 +65,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div style={brandVars(client.brand.primary, client.brand.soft)} className="min-h-screen md:pl-[72px]">
       {/* trilho de clientes */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center gap-2 border-t border-white/5 bg-ink px-3 md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-[72px] md:flex-col md:border-r md:border-t-0 md:px-0 md:py-4">
-        <Link href="/" className="hidden h-10 w-10 items-center justify-center md:flex" aria-label="Início">
+        <Link href="/" className="hidden h-10 w-10 items-center justify-center md:flex" aria-label="Todos os clientes" title="Todos os clientes">
           <Logo />
+        </Link>
+        <Link href="/" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white md:mt-2" aria-label="Todos os clientes" title="Todos os clientes">
+          <LayoutGrid size={19} />
         </Link>
         <div className="hidden h-px w-8 bg-white/10 md:my-2 md:block" />
         <div className="no-scrollbar flex flex-1 items-center gap-3 overflow-x-auto md:flex-col md:overflow-y-auto md:overflow-x-visible">
@@ -104,9 +108,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <span><strong>Modo demonstração.</strong> Os dados ficam salvos só neste navegador.</span>
           <button
             className="underline underline-offset-2 opacity-80 hover:opacity-100"
-            onClick={() => {
+            onClick={async () => {
               if (confirm("Apagar tudo e recarregar os dados de exemplo da Sutil?")) {
-                store.resetDemo();
+                await store.resetDemo();
                 window.location.href = "/";
               }
             }}
@@ -136,6 +140,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={copyLink} className="btn-line" title={shareUrl}>
             {copied ? <Check size={15} /> : <Link2 size={15} />}
             <span className="max-sm:hidden">{copied ? "Copiado" : "Link do cliente"}</span>
+          </button>
+          <a href={shareUrl} target="_blank" rel="noreferrer" className="btn-line !px-2.5" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
+            <ExternalLink size={15} />
+          </a>
+          <button onClick={() => setImporting(true)} className="btn-line" title="Criar vários posts a partir de um PDF">
+            <FileUp size={15} /> <span className="max-sm:hidden">Importar PDF</span>
           </button>
           <button onClick={() => openEditor(null)} className="btn-brand">
             <Plus size={16} /> Novo post
@@ -168,6 +178,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       <PostEditor />
+      <ImportPdf />
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <NewClientModal open={newClient} onClose={() => setNewClient(false)} onCreated={(c) => (window.location.href = `/clientes/${c.id}?v=marca`)} />
       <Toaster toasts={toasts} onDismiss={dismissToast} />

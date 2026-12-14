@@ -3,6 +3,8 @@
 Sistema para social media/agência planejar o Instagram dos clientes, com os dados de exemplo da **Sutil Nail Studio**.
 
 **Para a agência**
+- **Tela inicial com todos os clientes**: cada card mostra uma prévia do feed, posts em aprovação, ajustes pedidos e o próximo post. Dali você abre um cliente ou cadastra um novo.
+- **Importar PDF**: solte o PDF exportado do Canva e cada página vira uma arte. Junte páginas em carrossel com um toque, pule as que não quer e escolha se os posts vão para o calendário (data inicial, intervalo, horário, sem domingos) ou para o banco de ideias. Cria tudo de uma vez.
 - **Visão geral**: próximo post com contagem regressiva, % de aprovação do mês, ritmo das próximas duas semanas (avisa quando há dias seguidos sem post), mix de pilares de conteúdo e o que precisa de atenção (ajustes pedidos, posts esperando o cliente, posts sem arte ou legenda).
 - **Calendário** mensal e semanal com arrastar e soltar, filtro por pilar e **banco de ideias** ao lado (arraste uma ideia para um dia, ou um post de volta para as ideias).
 - **Planejador do feed**: celular com o perfil do Instagram (claro/escuro). Arraste os posts para trocar a ordem: as datas ficam no lugar e os posts trocam entre si. Publicados ficam fixos. Inclui **mapa de cores** do grid, **testar ideias** no topo do perfil antes de agendar e **modo apresentação** para portfólio.
@@ -12,8 +14,9 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 - Busca e comandos com **⌘K / Ctrl+K**, **N** para novo post e **1–6** para trocar de aba. Desfazer ao excluir.
 
 **Para o cliente** (link `/c/<token>`, sem login)
-- Revisão **um post por vez**, em tela cheia no estilo dos stories: aprovar ou pedir ajuste com comentário.
-- Prévia do perfil, calendário e lista. Rascunhos e anotações internas ficam escondidos.
+- Abre direto na **prévia do perfil do Instagram** (no celular, ocupa a tela como no app).
+- Revisão **um post por vez**, em tela cheia no estilo dos stories, alternando entre o post e a posição dele no perfil: aprovar ou pedir ajuste com comentário.
+- Calendário e lista. Rascunhos e anotações internas ficam escondidos.
 
 Feito com Next.js, Tailwind, dnd-kit, Motion e Supabase (banco, login e imagens). Publica na Vercel.
 
@@ -27,6 +30,8 @@ npm run dev
 ```
 
 Abra http://localhost:3000. Sem configurar nada, o app roda em **modo demonstração**: os dados ficam salvos só no navegador e já vem a Sutil Nail Studio como exemplo. O botão “Restaurar exemplo” na faixa do topo recarrega os dados originais.
+
+> No modo demonstração o **link do cliente só abre no mesmo navegador** em que os posts foram criados. Para mandar o link para clientes de verdade, conecte o Supabase (passo 2).
 
 ## 2. Conectar o Supabase (para usar de verdade)
 
@@ -70,18 +75,20 @@ Sem as variáveis, o site publicado também funciona, mas em modo demonstração
 ```
 src/
   app/
-    page.tsx                 abre o primeiro cliente
+    page.tsx                 tela inicial com todos os clientes
     clientes/[id]/page.tsx   área da agência (todas as abas)
     c/[token]/page.tsx       página do cliente (revisão e aprovação)
     login/page.tsx           login da agência (só com Supabase)
   components/
     AppShell.tsx             trilho de clientes, cabeçalho, abas, busca ⌘K
+    ImportPdf.tsx            importação de PDF com vários posts
     PostEditor.tsx           editor lateral com prévia ao vivo
     InstaPost.tsx            post do Instagram com carrossel arrastável
     PhoneProfile.tsx         celular, perfil e grid
     views/                   Overview, CalendarBoard, FeedPlanner, Board, Ideas, BrandKit
   lib/
-    store.ts                 dados (modo demonstração ou Supabase)
+    store.ts                 dados (modo demonstração no IndexedDB, ou Supabase)
+    pdf.ts                   leitura de PDF no navegador (pdf.js)
     seed.ts                  dados de exemplo da Sutil
     workspace.tsx            estado da área do cliente
 public/demo/sutil/           artes e logos de exemplo

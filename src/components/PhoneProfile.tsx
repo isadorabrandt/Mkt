@@ -90,11 +90,12 @@ export const GridTile = forwardRef<
     onClick?: () => void;
     showMeta?: boolean;
     ghost?: boolean;
+    ghostLabel?: string;
     locked?: boolean;
     style?: React.CSSProperties;
     dragging?: boolean;
   } & React.HTMLAttributes<HTMLButtonElement>
->(function GridTile({ post, onClick, showMeta, ghost, locked, style, dragging, className = "", ...rest }, ref) {
+>(function GridTile({ post, onClick, showMeta, ghost, ghostLabel = "ideia", locked, style, dragging, className = "", ...rest }, ref) {
   return (
     <button
       ref={ref}
@@ -109,7 +110,7 @@ export const GridTile = forwardRef<
     >
       {post.media[0] ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.media[0]} alt="" draggable={false} className={`h-full w-full object-cover ${ghost ? "opacity-70" : ""}`} />
+        <img src={post.media[0]} alt="" draggable={false} className={`h-full w-full object-cover ${ghost && ghostLabel === "ideia" ? "opacity-70" : ""}`} />
       ) : (
         <span className="flex h-full items-center justify-center p-2 text-center text-[10px] text-black/40">{post.title || "sem arte"}</span>
       )}
@@ -124,7 +125,7 @@ export const GridTile = forwardRef<
           {locked && <Lock size={9} className="ml-auto opacity-80" />}
         </span>
       )}
-      {ghost && <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-1.5 text-[9px] font-semibold text-brand-ink">ideia</span>}
+      {ghost && <span className="absolute left-1.5 top-1.5 rounded-full bg-brand px-1.5 text-[9px] font-semibold text-brand-ink">{ghostLabel}</span>}
     </button>
   );
 });

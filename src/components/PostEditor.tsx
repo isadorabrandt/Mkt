@@ -29,7 +29,7 @@ export default function PostEditor() {
 }
 
 function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<Post> }) {
-  const { client, posts, savePost, deletePost, closeEditor, toast } = useWorkspace();
+  const { client, posts, savePost, deletePost, closeEditor, toast, setImporting } = useWorkspace();
   const base: Post = {
     id: "",
     client_id: client.id,
@@ -219,6 +219,14 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
               </SortableContext>
             </DndContext>
             <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            {!post && (
+              <p className="mt-2 text-xs text-muted">
+                Tem um PDF do Canva com vários posts?{" "}
+                <button className="font-medium text-brand underline-offset-2 hover:underline" onClick={() => { closeEditor(); setImporting(true); }}>
+                  Importar todos de uma vez
+                </button>
+              </p>
+            )}
           </section>
 
           {/* quando */}

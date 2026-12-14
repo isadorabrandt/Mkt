@@ -17,9 +17,12 @@ interface Ctx {
   view: View;
   setView: (v: View) => void;
   editor: EditorTarget;
+  importing: boolean;
+  setImporting: (v: boolean) => void;
   openEditor: (post: Post | null, defaults?: Partial<Post>) => void;
   closeEditor: () => void;
   savePost: (p: PostInput) => Promise<Post>;
+  addPosts: (inputs: PostInput[]) => Promise<Post[]>;
   deletePost: (p: Post) => Promise<void>;
   patchPosts: (patches: { id: string; date: string | null; time: string | null }[]) => Promise<void>;
   updatePost: (p: Post, patch: Partial<Post>) => Promise<void>;
@@ -58,6 +61,7 @@ export function WorkspaceProvider({
   const [view, setViewState] = useState<View>(initialView);
   const [editor, setEditor] = useState<EditorTarget>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => setClient(initialClient), [initialClient]);
   useEffect(() => setPosts(initialPosts), [initialPosts]);
@@ -89,6 +93,12 @@ export function WorkspaceProvider({
     },
     []
   );
+
+  const addPosts = useCallback(async (inputs: PostInput[]) => {
+    const created = await store.createPosts(inputs);
+    setPosts((list) => [...list, ...created]);
+    return created;
+  }, []);
 
   const updatePost = useCallback(
     async (p: Post, patch: Partial<Post>) => {
@@ -154,13 +164,13 @@ export function WorkspaceProvider({
 
   const value = useMemo<Ctx>(
     () => ({
-      client, clients, posts, view, setView, editor,
+      client, clients, posts, view, setView, editor, importing, setImporting,
       openEditor: (post, defaults) => setEditor({ post, defaults }),
       closeEditor: () => setEditor(null),
-      savePost, deletePost, patchPosts, updatePost, updateClient,
+      savePost, addPosts, deletePost, patchPosts, updatePost, updateClient,
       toast, toasts, dismissToast, shareUrl,
     }),
-    [client, clients, posts, view, setView, editor, savePost, deletePost, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
+    [client, clients, posts, view, setView, editor, importing, savePost, addPosts, deletePost, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
