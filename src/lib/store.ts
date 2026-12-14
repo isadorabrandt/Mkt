@@ -11,8 +11,19 @@ import { sutilSeed } from "./seed";
  *   login da agência e link do cliente funcionando de qualquer lugar.
  */
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+/*
+ * Banco de dados do projeto (Supabase "Mkt-Nath").
+ * A chave abaixo é a chave PÚBLICA (publishable): ela vai para o navegador de qualquer forma
+ * e não dá acesso a nada sozinha. Quem protege os dados são as regras do banco (supabase/schema.sql).
+ * As variáveis de ambiente da Vercel, se existirem, têm prioridade.
+ * Para testar sem banco (modo demonstração), defina NEXT_PUBLIC_DEMO=1.
+ */
+const DEFAULT_URL = "https://dplubklhjvymxrnvbjgf.supabase.co";
+const DEFAULT_KEY = "sb_publishable_8Hdw4jQh3TFwSk6gBOR8-w_wPKsJO7c";
+
+const FORCE_DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+const SUPABASE_URL = FORCE_DEMO ? "" : process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_URL;
+const SUPABASE_KEY = FORCE_DEMO ? "" : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || DEFAULT_KEY;
 
 export const isDemo = !SUPABASE_URL || !SUPABASE_KEY;
 

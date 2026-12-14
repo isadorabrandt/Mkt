@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:3000. Sem configurar nada, o app roda em **modo demonstração**: os dados ficam salvos só no navegador e já vem a Sutil Nail Studio como exemplo. O botão “Restaurar exemplo” na faixa do topo recarrega os dados originais.
+Abra http://localhost:3000. O projeto já vem conectado ao banco Supabase **Mkt-Nath** (endereço e chave pública em `src/lib/store.ts`). Para testar sem banco, crie um `.env.local` com `NEXT_PUBLIC_DEMO=1` e o app roda em **modo demonstração**: os dados ficam salvos só no navegador e já vem a Sutil Nail Studio como exemplo. O botão “Restaurar exemplo” na faixa do topo recarrega os dados originais.
 
 > No modo demonstração o **link do cliente só abre no mesmo navegador** em que os posts foram criados. Para mandar o link para clientes de verdade, conecte o Supabase (passo 2).
 

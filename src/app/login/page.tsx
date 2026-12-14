@@ -24,9 +24,19 @@ export default function LoginPage() {
     const { data, error } =
       mode === "entrar"
         ? await auth.signInWithPassword({ email, password })
-        : await auth.signUp({ email, password });
+        : await auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
     setBusy(false);
-    if (error) return setMsg(error.message);
+    if (error) {
+      const m = error.message.toLowerCase();
+      return setMsg(
+        m.includes("invalid login") ? "E-mail ou senha incorretos."
+        : m.includes("not confirmed") ? "Falta confirmar o e-mail: abra o link que o Supabase enviou para a sua caixa de entrada."
+        : m.includes("already registered") ? "Este e-mail já tem conta. Use “Já tenho conta” para entrar."
+        : m.includes("password") ? "A senha precisa ter pelo menos 6 caracteres."
+        : m.includes("rate limit") ? "Muitas tentativas seguidas. Espere um minuto e tente de novo."
+        : error.message
+      );
+    }
     if (data.session) router.replace("/");
     else setMsg("Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.");
   }
