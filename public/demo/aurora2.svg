@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+<rect width="1080" height="1350" fill="#e9d8c4"/>
+<circle cx="820" cy="380" r="260" fill="#432e3e" opacity=".12"/>
+<circle cx="820" cy="380" r="150" fill="#432e3e" opacity=".18"/>
+<text x="80" y="150" font-family="Helvetica,Arial,sans-serif" font-size="34" letter-spacing="8" fill="#432e3e" opacity=".7">@CAFEAURORA</text>
+<text x="80" y="560" font-family="Helvetica,Arial,sans-serif" font-size="90" fill="#432e3e">01</text>
+<text x="80" y="860" font-family="Georgia,serif" font-size="120" fill="#432e3e">café</text><text x="80" y="990" font-family="Georgia,serif" font-size="120" fill="#432e3e">gelado</text>
+<rect x="80" y="1220" width="140" height="6" fill="#432e3e"/>
+</svg>
