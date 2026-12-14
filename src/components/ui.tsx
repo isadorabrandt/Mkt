@@ -56,7 +56,7 @@ export function PillarTag({ pillar }: { pillar?: Pillar | null }) {
   if (!pillar) return null;
   return (
     <span className="chip bg-hush text-ink/80">
-      <span className="nail h-2.5 w-2 shrink-0" style={{ background: pillar.color }} />
+      <span className="nail h-2.5 w-2.5 shrink-0" style={{ background: pillar.color }} />
       {pillar.name}
     </span>
   );
@@ -69,9 +69,15 @@ function shade(hex: string) {
   return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
 }
 
-/** amostra de cor em formato de unha */
-export function NailSwatch({ color, w = 22, h = 30, title }: { color: string; w?: number; h?: number; title?: string }) {
-  return <span title={title} className="nail nail-gloss inline-block shrink-0" style={{ width: w, height: h, background: color }} />;
+/** amostra de cor redonda, como no seletor de cores do iOS */
+export function NailSwatch({ color, w = 22, title }: { color: string; w?: number; h?: number; title?: string }) {
+  return (
+    <span
+      title={title}
+      className="inline-block shrink-0 rounded-full shadow-[inset_0_0_0_.5px_rgba(0,0,0,.18)]"
+      style={{ width: w, height: w, background: color }}
+    />
+  );
 }
 
 export function Sheet({

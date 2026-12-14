@@ -13,6 +13,7 @@ import { formatLong, relative, todayISO } from "@/lib/dates";
 import { Phone, ProfileHeader, GridTile } from "./PhoneProfile";
 import InstaPost from "./InstaPost";
 import { Segmented, Sheet } from "./ui";
+import DownloadButton from "./DownloadButton";
 
 const MAX_CAPTION = 2200;
 const MAX_TAGS = 30;
@@ -143,6 +144,7 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
         />
         {post && (
           <>
+            <DownloadButton client={client} post={d} className="btn-quiet !px-2.5 text-sm" label="Baixar" />
             <button className="btn-quiet !px-2.5" onClick={duplicate} title="Duplicar"><Copy size={16} /></button>
             <button className="btn-quiet !px-2.5 text-ios-red" onClick={() => { deletePost(post); closeEditor(); }} title="Excluir"><Trash2 size={16} /></button>
           </>
@@ -266,7 +268,7 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
                     onClick={() => set({ pillar: d.pillar === p.id ? null : p.id })}
                     className={`chip border transition ${d.pillar === p.id ? "border-ink/30 bg-surface text-ink shadow-sm" : "border-transparent bg-ink/[.04] text-muted hover:text-ink"}`}
                   >
-                    <span className="nail h-3 w-2.5" style={{ background: p.color }} />
+                    <span className="nail h-2.5 w-2.5" style={{ background: p.color }} />
                     {p.name}
                   </button>
                 ))}

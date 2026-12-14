@@ -311,7 +311,7 @@ function Importer({ onClose }: { onClose: () => void }) {
               <div className="flex flex-wrap gap-1.5">
                 {client.brand.pillars.map((p) => (
                   <button key={p.id} onClick={() => setPillar(pillar === p.id ? null : p.id)} className={`chip border ${pillar === p.id ? "border-ink/30 bg-surface shadow-sm" : "border-transparent bg-ink/[.04] text-muted"}`}>
-                    <span className="nail h-3 w-2.5" style={{ background: p.color }} />{p.name}
+                    <span className="nail h-2.5 w-2.5" style={{ background: p.color }} />{p.name}
                   </button>
                 ))}
               </div>

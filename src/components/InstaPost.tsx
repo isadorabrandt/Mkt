@@ -112,7 +112,7 @@ export default function InstaPost({
             </p>
           )}
         </div>
-        <MoreHorizontal size={18} />
+        {!compact && <MoreHorizontal size={18} />}
       </header>
 
       <MediaCarousel media={post.media} aspect={vertical && !compact ? "9/16" : "4/5"} />

@@ -28,7 +28,7 @@ export async function readPdf(
     if (signal?.cancelled) break;
     const page = await doc.getPage(i);
     const base = page.getViewport({ scale: 1 });
-    const scale = 1080 / base.width;
+    const scale = 1440 / base.width; // 1440 px: maior largura aceita pelo Instagram
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(viewport.width);
@@ -37,7 +37,7 @@ export async function readPdf(
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-    const blob: Blob = await new Promise((res) => canvas.toBlob((b) => res(b!), "image/jpeg", 0.84));
+    const blob: Blob = await new Promise((res) => canvas.toBlob((b) => res(b!), "image/jpeg", 0.92));
     let text = "";
     try {
       const content = await page.getTextContent();

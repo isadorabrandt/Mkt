@@ -16,6 +16,7 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 **Para o cliente** (link `/c/<token>`, sem login)
 - Abre direto na **prévia do perfil do Instagram** (no celular, ocupa a tela como no app).
 - Revisão **um post por vez**, em tela cheia no estilo dos stories, alternando entre o post e a posição dele no perfil: aprovar ou pedir ajuste com comentário.
+- **Baixar em alta qualidade**: cada post (imagem ou .zip do carrossel com a legenda) ou todos os aprovados de uma vez.
 - Calendário e lista. Rascunhos e anotações internas ficam escondidos.
 
 Feito com Next.js, Tailwind, dnd-kit, Motion e Supabase (banco, login e imagens). Publica na Vercel.
@@ -38,7 +39,7 @@ Abra http://localhost:3000. Sem configurar nada, o app roda em **modo demonstra�
 No modo demonstração o link do cliente só abre no mesmo navegador. Para o cliente acessar de qualquer lugar:
 
 1. Crie uma conta e um projeto grátis em https://supabase.com.
-2. No projeto, vá em **SQL Editor → New query**, cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. (Se você já tinha rodado a versão anterior, apague as tabelas `posts` e `clients` antes.) Isso cria as tabelas, as regras de segurança e o espaço para as imagens.
+2. No projeto, vá em **SQL Editor → New query** (o botão “Copiar o SQL” no guia do app, em “Link do cliente”, já copia tudo), cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. (Se você já tinha rodado a versão anterior, apague as tabelas `posts` e `clients` antes.) Isso cria as tabelas, as regras de segurança e o espaço para as imagens.
 3. Vá em **Project Settings → API** e copie a **Project URL** e a chave **anon public**.
 4. Crie um arquivo `.env.local` na raiz do projeto (use o `.env.example` como modelo):
 

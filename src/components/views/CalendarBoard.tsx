@@ -107,7 +107,7 @@ export default function CalendarBoard({
                 aria-pressed={!hidden.has(pl.id)}
                 title="Mostrar/ocultar pilar"
               >
-                <span className="nail h-3 w-2.5" style={{ background: pl.color, opacity: hidden.has(pl.id) ? 0.4 : 1 }} />
+                <span className="nail h-2.5 w-2.5" style={{ background: pl.color, opacity: hidden.has(pl.id) ? 0.4 : 1 }} />
                 {pl.name}
               </button>
             ))}

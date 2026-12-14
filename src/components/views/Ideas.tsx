@@ -35,7 +35,7 @@ export default function Ideas() {
           <button onClick={() => setFilter(null)} className={`chip ${!filter ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>Todas</button>
           {client.brand.pillars.map((p) => (
             <button key={p.id} onClick={() => setFilter(filter === p.id ? null : p.id)} className={`chip ${filter === p.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>
-              <span className="nail h-3 w-2.5" style={{ background: p.color }} />{p.name}
+              <span className="nail h-2.5 w-2.5" style={{ background: p.color }} />{p.name}
             </button>
           ))}
         </div>
@@ -47,7 +47,7 @@ export default function Ideas() {
           {client.brand.pillars.map((p) => (
             <button type="button" key={p.id} onClick={() => setPillar(p.id)} title={p.name} aria-label={p.name}
               className={`rounded-md p-1 transition ${(pillar ?? client.brand.pillars[0]?.id) === p.id ? "-translate-y-0.5 bg-ink/10" : ""}`}>
-              <span className="nail block h-5 w-3.5" style={{ background: p.color }} />
+              <span className="nail block h-4 w-4" style={{ background: p.color }} />
             </button>
           ))}
         </div>
@@ -75,7 +75,7 @@ export default function Ideas() {
                     <p className="text-sm font-medium">{p.title || "Ideia"}</p>
                     {p.caption && <p className="mt-1 line-clamp-3 text-xs text-muted">{p.caption}</p>}
                     <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
-                      {pl && <span className="nail h-3 w-2" style={{ background: pl.color }} />}
+                      {pl && <span className="nail h-2.5 w-2.5" style={{ background: pl.color }} />}
                       {pl?.name} · {FORMAT_LABEL[p.format]}
                     </p>
                   </div>

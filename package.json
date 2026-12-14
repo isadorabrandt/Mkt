@@ -14,6 +14,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@supabase/supabase-js": "^2.120.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
     "next": "^16.5.1",

@@ -14,6 +14,7 @@ import { Avatar, Modal, NailSwatch, StatusDot, Toaster } from "./ui";
 import PostEditor from "./PostEditor";
 import ImportPdf from "./ImportPdf";
 import NewClientModal from "./NewClientModal";
+import ShareSetupModal from "./ShareSetupModal";
 import type { Post } from "@/lib/types";
 
 export const VIEWS: { id: View; label: string; icon: typeof CalendarDays; key: string }[] = [
@@ -32,6 +33,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [palette, setPalette] = useState(false);
   const [newClient, setNewClient] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [setup, setSetup] = useState(false);
+
+  useEffect(() => {
+    const open = () => setSetup(true);
+    window.addEventListener("abrir-guia-link", open);
+    return () => window.removeEventListener("abrir-guia-link", open);
+  }, []);
 
   // atalhos de teclado
   useEffect(() => {
@@ -55,6 +63,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [openEditor, setView]);
 
   async function copyLink() {
+    if (isDemo) {
+      setSetup(true);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(shareUrl);
     } catch {
@@ -62,7 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     setCopied(true);
-    toast(isDemo ? "Link copiado. No modo demonstração ele abre só neste navegador." : "Link do cliente copiado");
+    toast("Link do cliente copiado");
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -205,6 +217,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <ImportPdf />
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <NewClientModal open={newClient} onClose={() => setNewClient(false)} onCreated={(c) => (window.location.href = `/clientes/${c.id}?v=marca`)} />
+      <ShareSetupModal open={setup} onClose={() => setSetup(false)} shareUrl={shareUrl} />
       <Toaster toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

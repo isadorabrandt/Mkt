@@ -150,7 +150,7 @@ export default function Overview() {
         <div className="mt-5 space-y-3">
           {pillarMix.map(({ pl, n }) => (
             <div key={pl.id} className="grid grid-cols-[110px_1fr_28px] items-center gap-3 text-sm">
-              <span className="flex items-center gap-2 truncate"><span className="nail h-3.5 w-2.5 shrink-0" style={{ background: pl.color }} />{pl.name}</span>
+              <span className="flex items-center gap-2 truncate"><span className="nail h-2.5 w-2.5 shrink-0" style={{ background: pl.color }} />{pl.name}</span>
               <span className="h-2.5 overflow-hidden rounded-full bg-hush">
                 <span className="block h-full rounded-full transition-all" style={{ width: `${(n / pillarTotal) * 100}%`, background: pl.color }} />
               </span>

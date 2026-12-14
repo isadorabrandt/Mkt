@@ -14,6 +14,7 @@ import InstaPost from "@/components/InstaPost";
 import { Phone, ProfileHeader, GridTile } from "@/components/PhoneProfile";
 import CalendarBoard from "@/components/views/CalendarBoard";
 import { Modal, Segmented, Spinner, StatusChip } from "@/components/ui";
+import DownloadButton from "@/components/DownloadButton";
 
 type Tab = "feed" | "calendario" | "lista";
 
@@ -47,6 +48,7 @@ export default function SharedPage() {
 
   const { client, posts } = view;
   const pending = posts.filter((p) => p.status === "aprovacao").sort(byDate);
+  const ready = posts.filter((p) => (p.status === "aprovado" || p.status === "publicado") && p.media.length).sort(byDate);
   const fg = readableOn(client.brand.primary);
   const monthName = MONTHS[fromISO(todayISO()).getMonth()];
 
@@ -118,6 +120,15 @@ export default function SharedPage() {
             ))}
           </div>
         )}
+        {ready.length > 0 && (
+          <div className="panel mx-auto mt-10 flex max-w-2xl flex-wrap items-center gap-4 p-5">
+            <div className="mr-auto">
+              <p className="font-display text-lg">Baixar os posts aprovados</p>
+              <p className="text-sm text-muted">{ready.length} posts em alta qualidade, cada um numa pasta com a legenda.</p>
+            </div>
+            <DownloadButton client={client} posts={ready} zipName="posts-aprovados" label="Baixar tudo (.zip)" className="btn-brand" />
+          </div>
+        )}
         <p className="mt-12 text-center text-xs text-muted">Conteúdo de {monthName} · as datas podem mudar até a aprovação.</p>
       </main>
 
@@ -127,6 +138,7 @@ export default function SharedPage() {
             <InstaPost post={open} client={client} compact />
             <div className="border-t border-line p-4">
               <Feedback key={open.id} post={open} token={token} client={client} onDone={() => { setOpen(null); load(); }} />
+              <DownloadButton client={client} post={open} className="btn-quiet mt-2 w-full text-muted" />
             </div>
           </div>
         )}
@@ -201,7 +213,7 @@ function Feedback({ post, token, client, onDone }: { post: Post; token: string; 
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <StatusChip status={post.status} />
-        {post.date && <span className="text-xs text-muted">Sai {relative(post.date)}</span>}
+        {post.date && <span className="text-xs text-muted">{post.status === "publicado" ? "Publicado" : "Sai"} {relative(post.date)}</span>}
       </div>
       {post.comments.length > 0 && (
         <div className="space-y-1.5">
@@ -362,6 +374,9 @@ function ReviewMode({ client, queue, all, token, onClose }: { client: Client; qu
 
       {!done && post && (
         <div className="mx-auto w-full max-w-[440px] px-4 pb-6 pt-4">
+          <div className="mb-2 flex justify-center">
+            <DownloadButton client={client} post={post} className="btn !py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white" />
+          </div>
           <p className="mb-3 text-center text-xs text-white/60">
             {FORMAT_LABEL[post.format]} · {formatLong(post.date!)}{post.time && `, ${post.time}`}
             {results[post.id] && ` · ${results[post.id] === "ok" ? "aprovado" : STATUS_LABEL.ajustes.toLowerCase()}`}
@@ -403,7 +418,7 @@ function Burst({ trigger, colors }: { trigger: number; colors: string[] }) {
             return (
               <motion.span
                 key={k}
-                className="nail nail-gloss absolute h-7 w-5"
+                className="nail absolute h-4 w-4"
                 style={{ background: palette[k % palette.length] }}
                 initial={{ x: 0, y: 0, scale: 0.3, rotate: 0 }}
                 animate={{ x: Math.cos(a) * r, y: Math.sin(a) * r, scale: 1, rotate: (a * 180) / Math.PI + 90 }}

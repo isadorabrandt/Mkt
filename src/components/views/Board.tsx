@@ -10,6 +10,8 @@ import { useWorkspace, scheduled } from "@/lib/workspace";
 import type { Post, PostStatus } from "@/lib/types";
 import { FORMAT_LABEL, STATUS_COLOR, STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 import { formatDayMonth, relative } from "@/lib/dates";
+import DownloadButton from "../DownloadButton";
+import { isDemo } from "@/lib/store";
 
 const HINT: Record<PostStatus, string> = {
   rascunho: "Em produção",
@@ -59,9 +61,16 @@ export default function Board() {
         {ready.length > 0 && (
           <button className="btn-line" onClick={sendAll}><Send size={15} /> Enviar {ready.length} prontos para aprovação</button>
         )}
+        <DownloadButton client={client} posts={list.filter((p) => p.status === "aprovado" && p.media.length)} zipName="aprovados" label="Baixar aprovados" />
         <a
           className="btn-ink"
           href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+          onClick={(e) => {
+            if (isDemo) {
+              e.preventDefault();
+              window.dispatchEvent(new Event("abrir-guia-link"));
+            }
+          }}
           target="_blank"
           rel="noreferrer"
           title={`Abre o WhatsApp com uma mensagem pronta para ${firstName}`}
@@ -126,7 +135,7 @@ function Card({ post, onOpen }: { post: Post; onOpen: (p: Post) => void }) {
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sm font-medium leading-snug">{post.title || post.caption.slice(0, 40) || "Sem título"}</span>
           <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
-            {pillar && <span className="nail h-3 w-2 shrink-0" style={{ background: pillar.color }} />}
+            {pillar && <span className="nail h-2.5 w-2.5 shrink-0" style={{ background: pillar.color }} />}
             {post.date && <span>{formatDayMonth(post.date)} · {relative(post.date)}</span>}
           </span>
           <span className="text-[11px] text-muted">{FORMAT_LABEL[post.format]}{post.media.length > 1 ? ` · ${post.media.length} artes` : ""}</span>

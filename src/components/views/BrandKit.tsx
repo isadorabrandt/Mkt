@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { Check, CircleDot, Copy, ImagePlus, Pipette, Plus, Star, Trash2, X } from "lucide-react";
+import { readableOn } from "@/lib/colors";
 import { useWorkspace } from "@/lib/workspace";
 import { store, uid } from "@/lib/store";
 import type { Brand, Client } from "@/lib/types";
@@ -80,31 +81,58 @@ export default function BrandKit() {
       <section className="panel p-6 lg:col-span-7">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-lg font-semibold">Paleta</h2>
-          <span className="text-xs text-muted">Clique para copiar o código</span>
+          <span className="text-xs text-muted">Passe o mouse para editar · clique no código para copiar</span>
         </div>
-        <div className="mt-5 flex flex-wrap gap-4">
-          {d.brand.palette.map((s, i) => (
-            <div key={i} className="group flex w-24 flex-col items-center gap-2">
-              <button onClick={() => copy(s.hex)} className="relative transition hover:-translate-y-1" aria-label={`Copiar ${s.hex}`}>
-                <NailSwatch color={s.hex} w={56} h={76} />
-                <span className="absolute inset-0 flex items-center justify-center text-white opacity-0 mix-blend-difference transition group-hover:opacity-100">
-                  {copied === s.hex ? <Check size={18} /> : <Copy size={16} />}
-                </span>
-              </button>
-              <input className="w-full bg-transparent text-center text-sm font-medium outline-none" value={s.name} onChange={(e) => setB({ palette: d.brand.palette.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} />
-              <label className="flex cursor-pointer items-center gap-1 text-xs uppercase text-muted">
-                <input type="color" value={s.hex} className="sr-only" onChange={(e) => setB({ palette: d.brand.palette.map((x, k) => (k === i ? { ...x, hex: e.target.value.toUpperCase() } : x)) })} />
-                {s.hex}
-              </label>
-              <div className="flex gap-1 text-[10px]">
-                <button onClick={() => setB({ primary: s.hex })} className={`rounded px-1.5 py-0.5 ${d.brand.primary === s.hex ? "bg-ink text-white" : "bg-hush text-muted hover:text-ink"}`}>principal</button>
-                <button onClick={() => setB({ soft: s.hex })} className={`rounded px-1.5 py-0.5 ${d.brand.soft === s.hex ? "bg-ink text-white" : "bg-hush text-muted hover:text-ink"}`}>apoio</button>
+        <div className="mt-5 flex flex-col gap-1.5 md:h-64 md:flex-row md:gap-0 md:overflow-hidden md:rounded-[20px] md:shadow-[0_0_0_.5px_rgba(0,0,0,.08)]">
+          {d.brand.palette.map((sw, i) => {
+            const fg = readableOn(sw.hex);
+            const isPrimary = d.brand.primary.toUpperCase() === sw.hex.toUpperCase();
+            const isSoft = d.brand.soft.toUpperCase() === sw.hex.toUpperCase();
+            const update = (patch: Partial<typeof sw>) => setB({ palette: d.brand.palette.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+            return (
+              <div
+                key={i}
+                className="group relative flex h-24 min-w-0 flex-col justify-between rounded-2xl p-3.5 transition-[flex-grow,transform] duration-500 [transition-timing-function:var(--ease-spring)] md:h-auto md:flex-1 md:rounded-none md:hover:flex-[1.9]"
+                style={{ background: sw.hex, color: fg }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap gap-1">
+                    {isPrimary && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: fg, color: sw.hex }}>Principal</span>}
+                    {isSoft && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: fg, color: sw.hex }}>Apoio</span>}
+                  </div>
+                  <div className="flex gap-1 opacity-100 transition md:pointer-events-none md:opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100">
+                    <SwatchAction fg={fg} bg={sw.hex} title="Usar como cor principal" active={isPrimary} onClick={() => setB({ primary: sw.hex })}><Star size={13} /></SwatchAction>
+                    <SwatchAction fg={fg} bg={sw.hex} title="Usar como cor de apoio" active={isSoft} onClick={() => setB({ soft: sw.hex })}><CircleDot size={13} /></SwatchAction>
+                    <label className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition hover:scale-110" style={{ background: fg + "22" }} title="Trocar a cor">
+                      <Pipette size={13} />
+                      <input type="color" value={sw.hex} className="sr-only" onChange={(e) => update({ hex: e.target.value.toUpperCase() })} />
+                    </label>
+                    <SwatchAction fg={fg} bg={sw.hex} title="Remover cor" onClick={() => setB({ palette: d.brand.palette.filter((_, k) => k !== i) })}><Trash2 size={13} /></SwatchAction>
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <input
+                    size={1}
+                    className="w-full min-w-0 truncate bg-transparent text-[15px] font-semibold outline-none placeholder:opacity-50"
+                    style={{ color: fg }}
+                    value={sw.name}
+                    onChange={(e) => update({ name: e.target.value })}
+                    aria-label="Nome da cor"
+                  />
+                  <button onClick={() => copy(sw.hex)} className="tabular mt-0.5 flex items-center gap-1.5 text-xs font-medium opacity-75 transition hover:opacity-100" title="Copiar código">
+                    {sw.hex.toUpperCase()}
+                    {copied === sw.hex ? <Check size={12} /> : <Copy size={11} className="opacity-0 transition group-hover:opacity-100" />}
+                  </button>
+                </div>
               </div>
-              <button onClick={() => setB({ palette: d.brand.palette.filter((_, k) => k !== i) })} className="text-muted opacity-0 transition hover:text-ios-red group-hover:opacity-100" aria-label="Remover cor"><X size={14} /></button>
-            </div>
-          ))}
-          <button onClick={() => setB({ palette: [...d.brand.palette, { name: "Nova cor", hex: "#CCCCCC" }] })} className="flex h-[76px] w-14 items-center justify-center rounded-t-full border border-dashed border-ink/20 text-muted hover:border-brand hover:text-brand" aria-label="Adicionar cor">
-            <Plus size={18} />
+            );
+          })}
+          <button
+            onClick={() => setB({ palette: [...d.brand.palette, { name: "Nova cor", hex: "#C7C7CC" }] })}
+            className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl border border-dashed border-ink/20 text-sm text-muted transition hover:border-brand hover:text-brand md:h-auto md:w-16 md:rounded-none md:border-0 md:border-l md:bg-white/60"
+            aria-label="Adicionar cor"
+          >
+            <Plus size={18} /> <span className="md:hidden">Adicionar cor</span>
           </button>
         </div>
         <p className="mt-5 text-xs text-muted">A cor principal tinge a interface deste cliente e o link de aprovação.</p>
@@ -207,5 +235,21 @@ function Field({ label, className = "", children }: { label: string; className?:
       <span className="field-label">{label}</span>
       {children}
     </label>
+  );
+}
+
+function SwatchAction({ fg, bg, title, active, onClick, children }: { fg: string; bg: string; title: string; active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      aria-pressed={active}
+      className="flex h-7 w-7 items-center justify-center rounded-full transition hover:scale-110 active:scale-95"
+      style={active ? { background: fg, color: bg } : { background: fg + "22", color: fg }}
+    >
+      {children}
+    </button>
   );
 }

@@ -169,7 +169,7 @@ export default function FeedPlanner() {
               <p className="font-display text-5xl font-semibold leading-[1.02]">{client.name}</p>
               <p className="mt-4 text-base opacity-80">Planejamento de conteúdo para o Instagram</p>
               <div className="mt-6 flex justify-center gap-1.5 lg:justify-start">
-                {client.brand.palette.map((s) => <span key={s.hex} className="nail nail-gloss h-9 w-6" style={{ background: s.hex }} />)}
+                {client.brand.palette.map((s) => <span key={s.hex} className="nail h-8 w-8" style={{ background: s.hex }} />)}
               </div>
             </div>
             <div className="w-full max-w-[380px]">{phone(false)}</div>
@@ -218,7 +218,7 @@ function ColorMap({ posts }: { posts: Post[] }) {
       <p className="mt-0.5 text-xs text-muted">A cor média de cada post, na ordem do grid. Ajuda a ver se o feed está equilibrado.</p>
       <div className="mt-3 grid w-40 grid-cols-3 gap-1.5">
         {posts.map((p) => (
-          <span key={p.id} className="nail nail-gloss aspect-[3/4] w-full transition-colors duration-500" style={{ background: colors[p.id] ?? "#eee" }} title={p.title} />
+          <span key={p.id} className="aspect-[3/4] w-full rounded-lg transition-colors duration-500" style={{ background: colors[p.id] ?? "#eee" }} title={p.title} />
         ))}
       </div>
     </div>

@@ -275,12 +275,18 @@ export const store = {
     return supabase().storage.from("media").getPublicUrl(path).data.publicUrl;
   },
 
+  /**
+   * Salva a imagem enviada. Arquivos de até 8 MB em JPG/PNG/WebP ficam como estão
+   * (qualidade original, para o cliente baixar em alta). Maiores são reduzidos para 2160 px.
+   */
   async uploadImage(file: File): Promise<string> {
-    if (isDemo) return blobToDataUrl(await compressImage(file, 1080, 0.8));
-    const blob = await compressImage(file, 1440, 0.86);
+    const keepOriginal = /image\/(jpeg|png|webp)/.test(file.type) && file.size <= 8 * 1024 * 1024;
+    const blob: Blob = keepOriginal ? file : await compressImage(file, 2160, 0.92);
+    if (isDemo) return blobToDataUrl(blob);
+    const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
     const { data: auth } = await supabase().auth.getUser();
-    const path = `${auth.user?.id}/${uid()}.jpg`;
-    const { error } = await supabase().storage.from("media").upload(path, blob, { contentType: "image/jpeg" });
+    const path = `${auth.user?.id}/${uid()}.${ext}`;
+    const { error } = await supabase().storage.from("media").upload(path, blob, { contentType: blob.type || "image/jpeg" });
     if (error) throw error;
     return supabase().storage.from("media").getPublicUrl(path).data.publicUrl;
   },
