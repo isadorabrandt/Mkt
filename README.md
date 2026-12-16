@@ -16,9 +16,10 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 
 **Acessos**
 - **Equipe (administradora):** entra em `/login`. A primeira conta é criada com um **código de ativação de uso único** (gerado direto no banco, nunca salvo no GitHub). Não existe cadastro público de equipe.
+- **Equipe compartilhada** (`supabase/003_equipe_compartilhada.sql`): todas as administradoras veem e editam todas as marcas e posts, e qualquer uma gera convites. Apagar a conta de uma pessoa da equipe não apaga as marcas nem os posts.
 - **Cliente:** recebe um **convite** (`/convite/<código>`, vale 14 dias e para uma conta) gerado em “Acesso do cliente”. Cria a própria senha e vê só aquela marca, sem rascunhos nem anotações internas.
 - **Link rápido sem login** (`/c/<token>`): opcional, pode ser desligado por cliente.
-- As regras ficam no banco (`supabase/002_papeis.sql`): mesmo criando uma conta por fora, ninguém vira administradora nem vê dados de outra marca.
+- As regras ficam no banco (`supabase/002_papeis.sql` e `supabase/003_equipe_compartilhada.sql`): mesmo criando uma conta por fora, ninguém vira administradora nem vê dados de outra marca.
 
 **Para o cliente** (área logada `/cliente` ou link rápido `/c/<token>`)
 - Abre direto na **prévia do perfil do Instagram** (no celular, ocupa a tela como no app).
