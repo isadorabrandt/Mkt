@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { ArrowLeft, BookOpen, KeyRound, Mail } from "lucide-react";
 import { isDemo, supabase } from "@/lib/store";
 import { homeFor } from "@/lib/useAuth";
 import AuthLayout, { PasswordField } from "@/components/AuthLayout";
@@ -194,6 +194,11 @@ function Login() {
               ) : (
                 <>Ainda não tem acesso? Abra o link de convite que você recebeu da sua agência.</>
               )}
+            </p>
+          )}
+          {who === "equipe" && (
+            <p className="mt-3 text-center text-sm">
+              <a href="/modo-de-uso" className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-ink"><BookOpen size={14} /> Modo de uso do sistema</a>
             </p>
           )}
         </motion.div>

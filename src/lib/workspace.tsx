@@ -24,9 +24,11 @@ interface Ctx {
   savePost: (p: PostInput) => Promise<Post>;
   addPosts: (inputs: PostInput[]) => Promise<Post[]>;
   deletePost: (p: Post) => Promise<void>;
+  /** exclui vários de uma vez, com um único "desfazer" */
+  deletePosts: (list: Post[], message: string) => Promise<void>;
   patchPosts: (patches: { id: string; date: string | null; time: string | null }[]) => Promise<void>;
   updatePost: (p: Post, patch: Partial<Post>) => Promise<void>;
-  updateClient: (patch: Partial<Client>) => Promise<void>;
+  updateClient: (patch: Partial<Client>) => Promise<boolean>;
   toast: (text: string, undo?: () => void) => void;
   toasts: Toast[];
   dismissToast: (id: number) => void;
@@ -131,6 +133,27 @@ export function WorkspaceProvider({
     [toast, fail]
   );
 
+  const deletePosts = useCallback(
+    async (list: Post[], message: string) => {
+      if (!list.length) return;
+      const ids = new Set(list.map((p) => p.id));
+      setPosts((all) => all.filter((x) => !ids.has(x.id)));
+      try {
+        for (const p of list) await store.deletePost(p.id);
+        toast(message, async () => {
+          const restored = await store.createPosts(list.map(({ id: _id, created_at: _c, ...rest }) => rest));
+          setPosts((all) => [...all, ...restored]);
+        });
+      } catch (e) {
+        // devolve à tela os que continuam no banco
+        const still = new Set((await store.listPosts(client.id).catch(() => [] as Post[])).map((p) => p.id));
+        setPosts((all) => [...all, ...list.filter((p) => still.has(p.id))]);
+        fail(e);
+      }
+    },
+    [client.id, toast, fail]
+  );
+
   const patchPosts = useCallback(
     async (patches: { id: string; date: string | null; time: string | null }[]) => {
       const before = posts;
@@ -153,8 +176,10 @@ export function WorkspaceProvider({
       onClientChange?.(next);
       try {
         await store.updateClient(client.id, patch);
+        return true;
       } catch (e) {
         fail(e);
+        return false;
       }
     },
     [client, onClientChange, fail]
@@ -167,10 +192,10 @@ export function WorkspaceProvider({
       client, clients, posts, view, setView, editor, importing, setImporting,
       openEditor: (post, defaults) => setEditor({ post, defaults }),
       closeEditor: () => setEditor(null),
-      savePost, addPosts, deletePost, patchPosts, updatePost, updateClient,
+      savePost, addPosts, deletePost, deletePosts, patchPosts, updatePost, updateClient,
       toast, toasts, dismissToast, shareUrl,
     }),
-    [client, clients, posts, view, setView, editor, importing, savePost, addPosts, deletePost, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
+    [client, clients, posts, view, setView, editor, importing, savePost, addPosts, deletePost, deletePosts, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

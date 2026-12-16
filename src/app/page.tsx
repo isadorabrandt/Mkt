@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { LogOut, Plus, Search } from "lucide-react";
+import { BookOpen, LogOut, Plus, Search } from "lucide-react";
 import { isDemo, store, supabase } from "@/lib/store";
 import { useAuthReady } from "@/lib/useAuth";
 import { gridPosts, scheduled } from "@/lib/workspace";
@@ -65,9 +65,10 @@ export default function Home() {
 
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 pt-8">
         <span className="font-display text-[20px]">Estúdio</span>
+        <Link href="/modo-de-uso" className="btn-line ml-auto text-muted"><BookOpen size={15} /> Modo de uso</Link>
         {!isDemo && (
           <button
-            className="btn-quiet ml-auto"
+            className="btn-quiet"
             onClick={async () => {
               await supabase().auth.signOut();
               router.replace("/login");

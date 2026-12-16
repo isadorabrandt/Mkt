@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CircleDot, Copy, FileText, ImagePlus, Pipette, Plus, Star, Trash2, X } from "lucide-react";
 import { readableOn } from "@/lib/colors";
@@ -23,12 +23,12 @@ export default function BrandKit() {
 
   const setB = (patch: Partial<Brand>) => setD((x) => ({ ...x, brand: { ...x.brand, ...patch } }));
 
-  async function upload(files: FileList | null, to: "logo" | "avatar") {
+  async function upload(files: FileList | File[] | null, to: "logo" | "avatar") {
     if (!files?.length) return;
     setUploading(true);
     try {
       const urls = await Promise.all(Array.from(files).map((f) => store.uploadImage(f)));
-      if (to === "avatar") setD((x) => ({ ...x, avatar_url: urls[0] }));
+      if (to === "avatar") await setAvatar(urls[0]);
       else setB({ logos: [...d.brand.logos, ...urls] });
     } catch (e) {
       toast("Erro ao enviar: " + (e as Error).message);
@@ -37,6 +37,20 @@ export default function BrandKit() {
     }
   }
 
+  /** a foto do perfil é salva na hora, sem depender do "Salvar marca" */
+  async function setAvatar(url: string) {
+    setD((x) => ({ ...x, avatar_url: url }));
+    if (await updateClient({ avatar_url: url })) toast("Foto do perfil atualizada");
+  }
+
+  // avisa antes de sair (ou dar F5) com alterações não salvas
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   async function copy(hex: string) {
     await navigator.clipboard.writeText(hex).catch(() => {});
     setCopied(hex);
@@ -44,8 +58,7 @@ export default function BrandKit() {
   }
 
   async function save() {
-    await updateClient(d);
-    toast("Marca salva");
+    if (await updateClient(d)) toast("Marca salva");
   }
 
   async function remove() {
@@ -76,7 +89,7 @@ export default function BrandKit() {
           </button>
           <div className="flex flex-wrap gap-2">
             <button className="btn-line" onClick={() => avatarRef.current?.click()} disabled={uploading}>Trocar foto</button>
-            <input ref={avatarRef} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files, "avatar")} />
+            <input ref={avatarRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files; upload(f ? Array.from(f) : null, "avatar"); e.target.value = ""; }} />
           </div>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -159,7 +172,7 @@ export default function BrandKit() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" className="h-full w-full object-cover" />
               <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-gradient-to-t from-black/60 p-1.5 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
-                <button onClick={() => setD({ ...d, avatar_url: src })} className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-medium">usar como foto</button>
+                <button onClick={() => setAvatar(src)} className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-medium">usar como foto</button>
                 <button onClick={() => setB({ logos: d.brand.logos.filter((l) => l !== src) })} className="rounded-md bg-white/90 p-1" aria-label="Remover logo"><Trash2 size={12} /></button>
               </div>
             </div>

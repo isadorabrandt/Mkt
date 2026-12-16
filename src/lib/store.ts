@@ -205,8 +205,10 @@ export const store = {
     delete rest.id;
     delete rest.share_token;
     delete rest.created_at;
-    const { error } = await supabase().from("clients").update(rest).eq("id", id);
+    const { data, error } = await supabase().from("clients").update(rest).eq("id", id).select("id");
     if (error) throw error;
+    // sem linha devolvida = o banco recusou em silêncio (permissão)
+    if (!data?.length) throw new Error("sem permissão para alterar este cliente");
   },
 
   async deleteClient(id: string): Promise<void> {

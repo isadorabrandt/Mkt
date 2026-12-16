@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarOff, Copy, Hash, ImagePlus, Lightbulb, MessageSquare, Send, Smile, Trash2, X } from "lucide-react";
+import { CalendarOff, Copy, Hash, ImagePlus, Layers, Lightbulb, MessageSquare, Send, Smile, Trash2, X } from "lucide-react";
 import { useWorkspace, gridPosts } from "@/lib/workspace";
 import { store, uid } from "@/lib/store";
 import type { Comment, Post, PostFormat, PostStatus } from "@/lib/types";
@@ -14,6 +14,7 @@ import { Phone, ProfileHeader, GridTile } from "./PhoneProfile";
 import InstaPost from "./InstaPost";
 import { Segmented, Sheet } from "./ui";
 import DownloadButton from "./DownloadButton";
+import PickPostsModal from "./PickPostsModal";
 
 const MAX_CAPTION = 2200;
 const MAX_TAGS = 30;
@@ -30,7 +31,7 @@ export default function PostEditor() {
 }
 
 function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<Post> }) {
-  const { client, posts, savePost, deletePost, closeEditor, toast, setImporting } = useWorkspace();
+  const { client, posts, savePost, deletePost, deletePosts, closeEditor, toast, setImporting } = useWorkspace();
   const base: Post = {
     id: "",
     client_id: client.id,
@@ -55,6 +56,9 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
   const [preview, setPreview] = useState<"post" | "grid">("post");
   const [reply, setReply] = useState("");
   const [dropping, setDropping] = useState(false);
+  const [picking, setPicking] = useState(false);
+  /** posts cujas artes vieram para este carrossel e saem do planejamento ao salvar */
+  const [absorb, setAbsorb] = useState<Post[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const set = (patch: Partial<Post>) => setD((x) => ({ ...x, ...patch }));
@@ -88,6 +92,26 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
     }
   }
 
+  function pickPosts(chosen: Post[], removeOriginals: boolean) {
+    setD((x) => {
+      const media = [...x.media];
+      for (const p of chosen) for (const m of p.media) if (!media.includes(m)) media.push(m);
+      const firstCaption = chosen.find((p) => p.caption.trim())?.caption ?? "";
+      return {
+        ...x,
+        media,
+        format: media.length > 1 && x.format === "feed" ? "carrossel" : x.format,
+        caption: x.caption.trim() ? x.caption : firstCaption,
+      };
+    });
+    if (removeOriginals) setAbsorb((a) => [...a, ...chosen.filter((p) => !a.some((x) => x.id === p.id))]);
+    const n = chosen.reduce((k, p) => k + p.media.length, 0);
+    toast(`${n} ${n === 1 ? "arte adicionada" : "artes adicionadas"} ao carrossel`);
+  }
+
+  // só sai do planejamento quem ainda tem arte neste carrossel
+  const absorbing = absorb.filter((p) => p.media.some((m) => d.media.includes(m)));
+
   function insertAtCursor(text: string) {
     const el = captionRef.current;
     const start = el?.selectionStart ?? d.caption.length;
@@ -106,6 +130,10 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
       const { id, ...rest } = d;
       const saved = await savePost({ ...rest, id: id || undefined });
       toast(post ? "Post salvo" : "Post criado");
+      if (absorbing.length) {
+        await deletePosts(absorbing, `Carrossel salvo · ${absorbing.length} ${absorbing.length === 1 ? "post juntado" : "posts juntados"} nele`);
+        setAbsorb([]);
+      }
       if (close) closeEditor();
       else setD(saved);
     } catch (e) {
@@ -142,6 +170,7 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
 
   return (
     <>
+      <PickPostsModal open={picking} onClose={() => setPicking(false)} posts={posts.filter((p) => p.id !== d.id)} onPick={pickPosts} />
       {/* topo */}
       <div className="flex items-center gap-3 border-b border-line bg-surface px-5 py-3">
         <input
@@ -225,10 +254,24 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
                     {uploading ? "Enviando…" : d.media.length ? "Adicionar" : "Enviar artes"}
                     <span className="text-[10px] opacity-70">{post ? "ou solte aqui" : "imagens ou PDF"}</span>
                   </button>
+                  <button
+                    onClick={() => setPicking(true)}
+                    className="flex aspect-[4/5] w-28 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink/20 bg-surface px-2 text-center text-xs text-muted transition hover:border-brand hover:text-brand"
+                  >
+                    <Layers size={20} />
+                    Usar posts já adicionados
+                  </button>
                 </div>
               </SortableContext>
             </DndContext>
             <input ref={fileRef} type="file" accept={post ? "image/*" : "image/*,application/pdf,.pdf"} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            {absorbing.length > 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 rounded-xl bg-brand-soft px-3 py-2 text-xs text-brand">
+                <Layers size={13} />
+                Ao salvar, {absorbing.length === 1 ? "1 post usado sai" : `${absorbing.length} posts usados saem`} do planejamento (as artes ficam aqui).
+                <button className="font-semibold underline-offset-2 hover:underline" onClick={() => setAbsorb([])}>Manter os originais</button>
+              </p>
+            )}
             {!post && (
               <p className="mt-2 text-xs text-muted">
                 Tem um PDF com vários posts? Envie ou solte o PDF acima (cada página vira um post) ou{" "}
