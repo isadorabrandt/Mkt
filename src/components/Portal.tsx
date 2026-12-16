@@ -9,7 +9,7 @@ import { FORMAT_LABEL, STATUS_COLOR, STATUS_LABEL } from "@/lib/types";
 import { brandVars } from "@/lib/colors";
 import { MONTHS, formatLong, relative, todayISO, fromISO } from "@/lib/dates";
 import { byDate, gridPosts } from "@/lib/workspace";
-import InstaPost from "@/components/InstaPost";
+import { MediaCarousel } from "@/components/InstaPost";
 import { Phone, ProfileHeader, GridTile } from "@/components/PhoneProfile";
 import CalendarBoard from "@/components/views/CalendarBoard";
 import { AnimatedNumber, Avatar, Modal, NailSwatch, Spinner, StatusChip, rise } from "@/components/ui";
@@ -18,11 +18,11 @@ import { usePointerFx } from "@/lib/usePointerFx";
 
 type Tab = "geral" | "feed" | "calendario" | "lista";
 
-const TABS: { id: Tab; label: string; icon: typeof Grid3x3 }[] = [
-  { id: "geral", label: "Visão geral", icon: LayoutGrid },
-  { id: "feed", label: "Feed", icon: Grid3x3 },
-  { id: "calendario", label: "Calendário", icon: CalendarDays },
-  { id: "lista", label: "Lista", icon: List },
+const TABS: { id: Tab; label: string; short: string; icon: typeof Grid3x3 }[] = [
+  { id: "geral", label: "Visão geral", short: "Geral", icon: LayoutGrid },
+  { id: "feed", label: "Feed", short: "Feed", icon: Grid3x3 },
+  { id: "calendario", label: "Calendário", short: "Agenda", icon: CalendarDays },
+  { id: "lista", label: "Lista", short: "Lista", icon: List },
 ];
 
 export type FeedbackFn = (postId: string, approve: boolean, text: string) => Promise<void>;
@@ -80,11 +80,11 @@ export default function Portal({
       {/* cabeçalho translúcido, igual ao do estúdio */}
       <header className="relative z-30 px-2 pt-2 md:sticky md:top-0 md:px-4">
         <div className="glass mx-auto max-w-[1200px] rounded-[24px] px-4 pb-3 pt-3 shadow-[0_0_0_.5px_rgba(0,0,0,.06),0_10px_30px_-18px_rgba(0,0,0,.25)] md:px-5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3 max-sm:flex-nowrap">
             <Avatar client={client} size={44} ring />
             <div className="mr-auto min-w-0">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Planejamento de conteúdo</p>
-              <h1 className="truncate font-display text-[24px] leading-tight">{client.name}</h1>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted max-sm:hidden">Planejamento de conteúdo</p>
+              <h1 className="truncate font-display text-[20px] leading-tight sm:text-[24px]">{client.name}</h1>
               <div className="flex items-center gap-2 text-xs text-muted">
                 {client.handle && <span>@{client.handle}</span>}
                 <span className="hidden items-center gap-0.5 sm:flex">
@@ -92,18 +92,19 @@ export default function Portal({
                 </span>
               </div>
             </div>
-            {topBar}
+            {topBar && <div className="flex shrink-0 items-center gap-2 max-sm:hidden">{topBar}</div>}
             {pending.length > 0 ? (
-              <button onClick={() => setReviewing(true)} className="btn-brand">
-                <Sparkles size={15} /> Revisar {pending.length} {pending.length === 1 ? "post" : "posts"}
+              <button onClick={() => setReviewing(true)} aria-label={`Revisar ${pending.length} ${pending.length === 1 ? "post" : "posts"}`} className="btn-brand shrink-0 max-sm:!px-3.5">
+                <Sparkles size={15} /> <span className="max-sm:hidden">Revisar {pending.length} {pending.length === 1 ? "post" : "posts"}</span>
+                <span className="tabular sm:hidden">{pending.length}</span>
               </button>
             ) : (
-              <span className="flex items-center gap-1.5 rounded-full bg-ios-green/12 px-3 py-1.5 text-xs font-medium text-[#1d7a3a]"><Check size={14} /> Tudo revisado</span>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-ios-green/12 px-3 py-1.5 text-xs font-medium text-[#1d7a3a]"><Check size={14} /> <span className="max-sm:hidden">Tudo revisado</span></span>
             )}
           </div>
           {/* abas no estilo de controle segmentado */}
           <div className="no-scrollbar -mx-1 mt-3 overflow-x-auto px-1">
-            <div className="inline-flex gap-0.5 rounded-full bg-fill p-1" onMouseLeave={() => setHoverTab(null)}>
+            <div className="grid grid-cols-4 gap-0.5 rounded-full bg-fill p-1 sm:inline-flex" onMouseLeave={() => setHoverTab(null)}>
               {TABS.map((v) => {
                 const active = tab === v.id;
                 return (
@@ -111,7 +112,7 @@ export default function Portal({
                     key={v.id}
                     onClick={() => setTab(v.id)}
                     onMouseEnter={() => setHoverTab(v.id)}
-                    className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors active:scale-95 ${active ? "text-ink" : "text-muted hover:text-ink"}`}
+                    className={`relative flex shrink-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-[12px] font-medium transition-colors active:scale-95 sm:px-3.5 sm:text-[13px] ${active ? "text-ink" : "text-muted hover:text-ink"}`}
                   >
                     {hoverTab === v.id && !active && (
                       <motion.span layoutId="portal-tab-hover" className="absolute inset-0 rounded-full bg-white/55" transition={{ type: "spring", stiffness: 520, damping: 40 }} />
@@ -125,13 +126,16 @@ export default function Portal({
                     )}
                     <span className="relative flex items-center gap-1.5">
                       <v.icon size={15} strokeWidth={active ? 2.3 : 1.9} className={active ? "text-brand" : ""} />
-                      {v.label}
+                      <span className="max-sm:hidden">{v.label}</span>
+                      <span className="sm:hidden">{v.short}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
           </div>
+          {/* ações da conta (logada) no celular */}
+          {topBar && <div className="mt-2 flex justify-end gap-2 sm:hidden">{topBar}</div>}
         </div>
       </header>
 
@@ -157,16 +161,8 @@ export default function Portal({
         <p className="mt-12 text-center text-xs text-muted">Conteúdo de {monthName} · as datas podem mudar até a aprovação.</p>
       </main>
 
-      <Modal open={!!open} onClose={() => setOpen(null)} className="max-w-[440px]">
-        {open && (
-          <div>
-            <InstaPost post={open} client={client} compact />
-            <div className="border-t border-line p-4">
-              <Feedback key={open.id} post={open} feedback={feedback} client={client} onDone={() => { setOpen(null); load(); }} />
-              <DownloadButton client={client} post={open} className="btn-quiet mt-2 w-full text-muted" />
-            </div>
-          </div>
-        )}
+      <Modal open={!!open} onClose={() => setOpen(null)} className="max-w-[440px] md:max-w-[900px]">
+        {open && <PostSheet post={open} client={client} feedback={feedback} onDone={() => { setOpen(null); load(); }} />}
       </Modal>
 
       <AnimatePresence>
@@ -364,8 +360,9 @@ function ListTab({ posts, onOpen }: { posts: Post[]; onOpen: (p: Post) => void }
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{formatLong(p.date!)}{p.time && ` · ${p.time}`}</span>
                 <span className="block truncate text-sm text-muted">{p.caption.split("\n")[0]}</span>
+                <span className="mt-1 block sm:hidden"><StatusChip status={p.status} /></span>
               </span>
-              <StatusChip status={p.status} />
+              <span className="max-sm:hidden"><StatusChip status={p.status} /></span>
             </button>
           </li>
         ))}
@@ -405,9 +402,101 @@ function FeedTab({ client, posts, onOpen }: { client: Client; posts: Post[]; onO
   );
 }
 
-function Feedback({ post, feedback, client, onDone }: { post: Post; feedback: FeedbackFn; client: Client; onDone: () => void }) {
+/** cabeçalho de post do Instagram + artes, sem a legenda (ela fica no painel ao lado) */
+function PostCard({ post, client, className = "" }: { post: Post; client: Client; className?: string }) {
+  return (
+    <div className={`overflow-hidden rounded-3xl bg-white text-[#0c0c0d] shadow-2xl ${className}`}>
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
+        <Avatar client={client} size={30} ring />
+        <span className="truncate text-[13.5px] font-semibold">{client.handle || client.name}</span>
+      </div>
+      <MediaCarousel media={post.media} aspect="4/5" />
+    </div>
+  );
+}
+
+/** data, formato, pilar, legenda, primeiro comentário e conversa */
+function PostDetails({ post, client, dark = false, clampCaption = false }: { post: Post; client: Client; dark?: boolean; clampCaption?: boolean }) {
+  const [more, setMore] = useState(false);
+  const pillar = client.brand.pillars.find((p) => p.id === post.pillar);
+  const muted = dark ? "text-white/60" : "text-muted";
+  const long = post.caption.length > 140 || post.caption.split("\n").length > 3;
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className={`text-xs ${muted}`}>{FORMAT_LABEL[post.format]}{pillar && ` · ${pillar.name}`}</p>
+        {post.date && (
+          <p className="mt-0.5 font-display text-[22px] leading-tight first-letter:uppercase">
+            {relative(post.date)} <span className={`font-sans text-sm ${muted}`}>· {formatLong(post.date)}{post.time && `, ${post.time}`}</span>
+          </p>
+        )}
+      </div>
+      <div>
+        <p className={`mb-1 text-[11px] font-medium uppercase tracking-wide ${muted}`}>Legenda</p>
+        {post.caption ? (
+          <p className={`whitespace-pre-wrap break-words text-[14px] leading-relaxed ${clampCaption && !more ? "line-clamp-3" : ""}`}>{post.caption}</p>
+        ) : (
+          <p className={`text-sm ${muted}`}>Sem legenda ainda.</p>
+        )}
+        {clampCaption && long && (
+          <button onClick={() => setMore(!more)} className={`mt-1 text-xs font-medium ${dark ? "text-white" : "text-brand"}`}>{more ? "Mostrar menos" : "Ver legenda completa"}</button>
+        )}
+      </div>
+      {post.first_comment && (
+        <div>
+          <p className={`mb-1 text-[11px] font-medium uppercase tracking-wide ${muted}`}>Primeiro comentário</p>
+          <p className={`break-words text-sm ${dark ? "text-sky-200" : "text-[#00376b]"}`}>{post.first_comment}</p>
+        </div>
+      )}
+      {post.comments.length > 0 && (
+        <div>
+          <p className={`mb-1.5 text-[11px] font-medium uppercase tracking-wide ${muted}`}>Conversa</p>
+          <div className="space-y-1.5">
+            {post.comments.map((c) => (
+              <p
+                key={c.id}
+                className={`rounded-2xl px-3 py-2 text-sm ${
+                  c.author === "cliente" ? (dark ? "ml-6 bg-white/15" : "ml-6 bg-brand-soft") : dark ? "mr-6 bg-white/8" : "mr-6 bg-hush"
+                }`}
+              >
+                <span className={`block text-[11px] font-medium ${muted}`}>{c.author === "cliente" ? "Você" : "Agência"}</span>
+                {c.text}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** janela do post: arte ao lado dos detalhes e das ações */
+function PostSheet({ post, client, feedback, onDone }: { post: Post; client: Client; feedback: FeedbackFn; onDone: () => void }) {
+  return (
+    <div className="grid md:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex items-center justify-center bg-hush p-4 md:p-6">
+        <PostCard post={post} client={client} className="w-full max-w-[420px] !shadow-xl" />
+      </div>
+      <div className="flex max-h-[94vh] flex-col md:max-h-[min(760px,94vh)]">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-5 pb-3 pt-5 md:pr-14">
+          <StatusChip status={post.status} />
+          {post.date && <span className="text-xs text-muted">{post.status === "publicado" ? "Publicado" : "Sai"} {relative(post.date)}</span>}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <PostDetails post={post} client={client} />
+        </div>
+        <div className="space-y-2 border-t border-line p-4">
+          <Feedback key={post.id} post={post} feedback={feedback} onDone={onDone} />
+          <DownloadButton client={client} post={post} className="btn-quiet w-full text-muted" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Feedback({ post, feedback, onDone }: { post: Post; feedback: FeedbackFn; onDone: () => void }) {
   const [text, setText] = useState("");
-  const [asking, setAsking] = useState(post.status === "ajustes" ? false : false);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function send(approve: boolean) {
@@ -421,41 +510,23 @@ function Feedback({ post, feedback, client, onDone }: { post: Post; feedback: Fe
     }
   }
 
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <StatusChip status={post.status} />
-        {post.date && <span className="text-xs text-muted">{post.status === "publicado" ? "Publicado" : "Sai"} {relative(post.date)}</span>}
+  if (post.status === "publicado") return null;
+  return asking ? (
+    <div className="space-y-2">
+      <textarea autoFocus className="field min-h-24" value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" />
+      <div className="flex gap-2">
+        <button className="btn-quiet flex-1" onClick={() => setAsking(false)}>Voltar</button>
+        <button className="btn-brand flex-1" disabled={busy || !text.trim()} onClick={() => send(false)}>Enviar pedido</button>
       </div>
-      {post.comments.length > 0 && (
-        <div className="space-y-1.5">
-          {post.comments.map((c) => (
-            <p key={c.id} className={`rounded-xl px-3 py-2 text-sm ${c.author === "cliente" ? "bg-brand-soft" : "bg-hush"}`}>
-              <span className="block text-[11px] font-medium text-muted">{c.author === "cliente" ? "Você" : "Agência"}</span>
-              {c.text}
-            </p>
-          ))}
-        </div>
+    </div>
+  ) : (
+    <div className="flex gap-2">
+      <button className="btn-line flex-1" onClick={() => setAsking(true)}><Pencil size={14} /> Pedir ajuste</button>
+      {post.status !== "aprovado" && (
+        <button className="btn flex-1 bg-[#34C759] text-white hover:brightness-105" disabled={busy} onClick={() => send(true)}>
+          <Check size={15} /> Aprovar
+        </button>
       )}
-      {post.status === "publicado" ? null : asking ? (
-        <>
-          <textarea autoFocus className="field min-h-24" value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" />
-          <div className="flex gap-2">
-            <button className="btn-quiet flex-1" onClick={() => setAsking(false)}>Voltar</button>
-            <button className="btn-brand flex-1" disabled={busy || !text.trim()} onClick={() => send(false)}>Enviar pedido</button>
-          </div>
-        </>
-      ) : (
-        <div className="flex gap-2">
-          <button className="btn-line flex-1" onClick={() => setAsking(true)}><Pencil size={14} /> Pedir ajuste</button>
-          {post.status !== "aprovado" && (
-            <button className="btn flex-1 bg-[#34C759] text-white hover:brightness-105" disabled={busy} onClick={() => send(true)}>
-              <Check size={15} /> Aprovar
-            </button>
-          )}
-        </div>
-      )}
-      <p className="text-center text-[11px] text-muted">{client.name}</p>
     </div>
   );
 }
@@ -467,6 +538,7 @@ function ReviewMode({ client, queue, all, feedback, onClose }: { client: Client;
   const [results, setResults] = useState<Record<string, "ok" | "ajuste">>({});
   const [asking, setAsking] = useState(false);
   const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
   const [burst, setBurst] = useState(0);
   const [exitDir, setExitDir] = useState(1);
   const done = i >= queue.length;
@@ -496,8 +568,16 @@ function ReviewMode({ client, queue, all, feedback, onClose }: { client: Client;
   }, [asking, onClose, queue.length]);
 
   async function decide(approve: boolean) {
-    if (!post) return;
-    await feedback(post.id, approve, approve ? "" : text);
+    if (!post || busy) return;
+    setBusy(true);
+    try {
+      await feedback(post.id, approve, approve ? "" : text);
+    } catch (e) {
+      alert("Não foi possível enviar: " + (e as Error).message);
+      setBusy(false);
+      return;
+    }
+    setBusy(false);
     setResults((r) => ({ ...r, [post.id]: approve ? "ok" : "ajuste" }));
     if (approve) setBurst((b) => b + 1);
     setExitDir(approve ? 1 : -1);
@@ -511,20 +591,65 @@ function ReviewMode({ client, queue, all, feedback, onClose }: { client: Client;
     return { ok: v.filter((x) => x === "ok").length, adj: v.filter((x) => x === "ajuste").length };
   }, [results]);
 
+  const actions = !done && post && (
+    <div>
+      {results[post.id] && (
+        <p className="mb-2 text-center text-xs text-white/60">{results[post.id] === "ok" ? "Você já aprovou este post." : "Você já pediu ajuste neste post."}</p>
+      )}
+      {asking ? (
+        <div className="space-y-2">
+          <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" className="min-h-24 w-full rounded-2xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-white/40" />
+          <div className="flex gap-2">
+            <button className="btn flex-1 text-white/80 hover:bg-white/10" onClick={() => setAsking(false)}>Voltar</button>
+            <button className="btn flex-1 bg-white text-ink" disabled={!text.trim() || busy} onClick={() => decide(false)}>Enviar pedido</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-3">
+          <button className="btn flex-1 !rounded-2xl !py-3.5 bg-white/10 text-white hover:bg-white/15" onClick={() => setAsking(true)}>
+            <MessageCircle size={17} /> Pedir ajuste
+          </button>
+          <button className="btn flex-1 !rounded-2xl !py-3.5 bg-[#34C759] text-white hover:brightness-110" disabled={busy} onClick={() => decide(true)}>
+            <Check size={18} /> Aprovar
+          </button>
+        </div>
+      )}
+      <div className="mt-2 flex justify-center">
+        <DownloadButton client={client} post={post} className="btn !py-1 text-xs text-white/60 hover:bg-white/10 hover:text-white" />
+      </div>
+    </div>
+  );
+
   return (
-    <motion.div className="fixed inset-0 z-50 flex flex-col bg-[#120f16] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#120f16] text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {/* fundo: a própria arte, desfocada, tingida com a cor da marca */}
+      <AnimatePresence>
+        {post?.media[0] && (
+          <motion.div key={post.id} className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={post.media[0]} alt="" className="h-full w-full scale-125 object-cover opacity-45 blur-3xl" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/80" />
+      <div className="pointer-events-none absolute inset-0 opacity-30 mix-blend-soft-light" style={{ background: client.brand.primary }} />
+
       {/* barras de progresso */}
-      <div className="flex gap-1 px-3 pt-3">
+      <div className="relative flex gap-1 px-3 pt-3">
         {queue.map((q, k) => (
           <span key={q.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
-            <motion.span className="block h-full bg-white" initial={false} animate={{ width: k < i ? "100%" : k === i ? "50%" : "0%" }} />
+            <motion.span className="block h-full bg-white" initial={false} animate={{ width: k < i || done ? "100%" : k === i ? "50%" : "0%" }} />
           </span>
         ))}
       </div>
-      <div className="flex items-center gap-3 px-4 py-3">
-        <span className="text-sm text-white/70">{done ? "Revisão concluída" : `${i + 1} de ${queue.length}`}</span>
+      <div className="relative flex items-center gap-3 px-4 py-3">
+        <Avatar client={client} size={30} ring />
+        <span className="min-w-0 text-sm leading-tight">
+          <span className="block truncate font-semibold">{client.name}</span>
+          <span className="text-white/60">{done ? "Revisão concluída" : `Post ${i + 1} de ${queue.length}`}</span>
+        </span>
         {!done && (
-          <div className="mx-auto flex rounded-full bg-white/10 p-0.5 text-xs">
+          <div className="mx-auto flex rounded-full bg-white/10 p-0.5 text-xs backdrop-blur">
             <button onClick={() => setInProfile(false)} className={`rounded-full px-3 py-1 ${!inProfile ? "bg-white text-ink" : "text-white/70"}`}>Post</button>
             <button onClick={() => setInProfile(true)} className={`rounded-full px-3 py-1 ${inProfile ? "bg-white text-ink" : "text-white/70"}`}>No perfil</button>
           </div>
@@ -532,87 +657,71 @@ function ReviewMode({ client, queue, all, feedback, onClose }: { client: Client;
         <button onClick={onClose} className="ml-auto rounded-full p-1.5 hover:bg-white/10" aria-label="Fechar revisão"><X size={22} /></button>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3">
-        {!done && i > 0 && (
-          <button onClick={() => setI(i - 1)} className="absolute left-4 hidden rounded-full bg-white/10 p-2 hover:bg-white/20 md:block" aria-label="Post anterior"><ChevronLeft /></button>
-        )}
-        <AnimatePresence mode="wait" custom={exitDir}>
-          {done ? (
-            <motion.div key="done" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-sm text-center">
-              <Sparkles className="mx-auto mb-4" size={36} />
-              <p className="font-display text-4xl font-semibold">Tudo revisado!</p>
-              <p className="mt-3 text-white/70">
-                {counts.ok} {counts.ok === 1 ? "post aprovado" : "posts aprovados"}
-                {counts.adj > 0 && ` e ${counts.adj} com pedido de ajuste`}. A agência já foi avisada aqui no planejamento.
-              </p>
-              <button className="btn mt-8 bg-white text-ink" onClick={onClose}>Voltar ao planejamento</button>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={post.id}
-              custom={exitDir}
-              variants={{
-                enter: { y: 40, opacity: 0, scale: 0.96 },
-                center: { y: 0, opacity: 1, scale: 1, rotate: 0, x: 0 },
-                exit: (d: number) => ({ x: d * 260, rotate: d * 8, opacity: 0, transition: { duration: 0.28 } }),
-              }}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              className="w-full max-w-[max(260px,min(400px,calc((100dvh-390px)*0.8)))] overflow-hidden rounded-3xl bg-white shadow-2xl"
-            >
-              <div ref={scrollRef} className="max-h-[calc(100vh-240px)] overflow-y-auto no-scrollbar">
+      <div className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center px-4 pb-4">
+          {!done && i > 0 && (
+            <button onClick={() => setI(i - 1)} className="absolute left-4 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-2 backdrop-blur hover:bg-white/20 lg:block" aria-label="Post anterior"><ChevronLeft /></button>
+          )}
+          <AnimatePresence mode="wait" custom={exitDir}>
+            {done ? (
+              <motion.div key="done" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="max-w-sm py-16 text-center">
+                <Sparkles className="mx-auto mb-4" size={36} />
+                <p className="font-display text-4xl font-semibold">Tudo revisado!</p>
+                <p className="mt-3 text-white/70">
+                  {counts.ok} {counts.ok === 1 ? "post aprovado" : "posts aprovados"}
+                  {counts.adj > 0 && ` e ${counts.adj} com pedido de ajuste`}. A agência já foi avisada aqui no planejamento.
+                </p>
+                <button className="btn mt-8 bg-white text-ink" onClick={onClose}>Voltar ao planejamento</button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={post.id}
+                custom={exitDir}
+                variants={{
+                  enter: { y: 40, opacity: 0, scale: 0.96 },
+                  center: { y: 0, opacity: 1, scale: 1, rotate: 0, x: 0 },
+                  exit: (d: number) => ({ x: d * 260, rotate: d * 8, opacity: 0, transition: { duration: 0.28 } }),
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="flex w-full max-w-[980px] flex-col items-center gap-5 md:flex-row md:items-stretch md:justify-center md:gap-8"
+              >
                 {inProfile ? (
-                  <>
+                  <div ref={scrollRef} className="no-scrollbar max-h-[calc(100dvh-300px)] w-full max-w-[400px] overflow-y-auto rounded-3xl bg-white text-ink shadow-2xl md:max-h-[calc(100dvh-140px)]">
                     <ProfileHeader client={client} count={gridPosts(all).length} />
                     <div className="grid grid-cols-3 gap-[2px]">
                       {gridPosts(all).map((p) => (
                         <GridTile key={p.id} data-post={p.id} post={p} ghost={p.id === post.id} ghostLabel="este post" onClick={() => setInProfile(false)} />
                       ))}
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <InstaPost post={post} client={client} compact />
+                  <PostCard
+                    post={post}
+                    client={client}
+                    className="w-full max-w-[min(420px,calc((100dvh-430px)*0.8))] shrink-0 md:max-w-[min(440px,calc((100dvh-170px)*0.78))]"
+                  />
                 )}
-              </div>
-            </motion.div>
+                {/* detalhes + ações: ao lado no computador, embaixo no celular */}
+                <div className="flex w-full max-w-[440px] flex-col md:w-[360px] md:shrink-0">
+                  <div className="no-scrollbar rounded-3xl bg-white/[.07] p-5 ring-1 ring-white/10 backdrop-blur-xl md:min-h-0 md:flex-1 md:overflow-y-auto">
+                    <PostDetails post={post} client={client} dark clampCaption />
+                  </div>
+                  <div className="hidden pt-4 md:block">{actions}</div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {!done && (
+            <button onClick={() => setI(i + 1)} className="absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-2 backdrop-blur hover:bg-white/20 lg:block" aria-label="Pular"><ChevronRight /></button>
           )}
-        </AnimatePresence>
-        {!done && (
-          <button onClick={() => setI(i + 1)} className="absolute right-4 hidden rounded-full bg-white/10 p-2 hover:bg-white/20 md:block" aria-label="Pular"><ChevronRight /></button>
-        )}
-        <Burst trigger={burst} colors={client.brand.palette.map((s) => s.hex)} />
+          <Burst trigger={burst} colors={client.brand.palette.map((s) => s.hex)} />
+        </div>
       </div>
 
-      {!done && post && (
-        <div className="mx-auto w-full max-w-[440px] px-4 pb-6 pt-4">
-          <div className="mb-2 flex justify-center">
-            <DownloadButton client={client} post={post} className="btn !py-1 text-xs text-white/70 hover:bg-white/10 hover:text-white" />
-          </div>
-          <p className="mb-3 text-center text-xs text-white/60">
-            {FORMAT_LABEL[post.format]} · {formatLong(post.date!)}{post.time && `, ${post.time}`}
-            {results[post.id] && ` · ${results[post.id] === "ok" ? "aprovado" : STATUS_LABEL.ajustes.toLowerCase()}`}
-          </p>
-          {asking ? (
-            <div className="space-y-2">
-              <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="O que você gostaria de mudar?" className="min-h-24 w-full rounded-2xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-white/40" />
-              <div className="flex gap-2">
-                <button className="btn flex-1 text-white/80 hover:bg-white/10" onClick={() => setAsking(false)}>Voltar</button>
-                <button className="btn flex-1 bg-white text-ink" disabled={!text.trim()} onClick={() => decide(false)}>Enviar pedido</button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex gap-3">
-              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-white/10 text-white hover:bg-white/15" onClick={() => setAsking(true)}>
-                <MessageCircle size={17} /> Pedir ajuste
-              </button>
-              <button className="btn flex-1 !rounded-2xl !py-3.5 bg-[#34C759] text-white hover:brightness-110" onClick={() => decide(true)}>
-                <Check size={18} /> Aprovar
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {/* ações fixas embaixo no celular */}
+      {!done && post && <div className="relative mx-auto w-full max-w-[440px] px-4 pb-5 pt-3 md:hidden">{actions}</div>}
     </motion.div>
   );
 }
