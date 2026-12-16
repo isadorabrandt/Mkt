@@ -24,15 +24,15 @@ export default function ClientBrandPage() {
       feedback={feedback}
       topBar={
         <>
-          <Link href="/cliente" className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-white/25">Minhas marcas</Link>
+          <Link href="/cliente" className="btn-line text-muted">Minhas marcas</Link>
           <button
             onClick={async () => {
               await store.signOut();
               router.replace("/login?como=cliente");
             }}
-            className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-white/25"
+            className="btn-line text-muted"
           >
-            <LogOut size={13} /> Sair
+            <LogOut size={15} /> Sair
           </button>
         </>
       }

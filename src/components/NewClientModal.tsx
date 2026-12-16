@@ -44,7 +44,7 @@ export default function NewClientModal({
       const c = await store.createClient({
         name: name.trim(),
         handle: handle.trim().replace(/^@/, ""),
-        avatar_url: logos[0] ?? null,
+        avatar_url: logos[Math.max(0, pick?.logos.findIndex((l) => l.transparent) ?? 0)] ?? null,
         bio: "",
         link: "",
         followers: 0,

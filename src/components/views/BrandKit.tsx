@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CircleDot, Copy, ImagePlus, Pipette, Plus, Star, Trash2, X } from "lucide-react";
+import { Check, CircleDot, Copy, FileText, ImagePlus, Pipette, Plus, Star, Trash2, X } from "lucide-react";
 import { readableOn } from "@/lib/colors";
 import { useWorkspace } from "@/lib/workspace";
 import { store, uid } from "@/lib/store";
 import type { Brand, Client } from "@/lib/types";
-import { Avatar, NailSwatch, rise } from "../ui";
+import { Avatar, Modal, NailSwatch, rise } from "../ui";
+import BrandManualImport, { type ManualPick } from "../BrandManualImport";
 
 export default function BrandKit() {
   const { client, updateClient, toast } = useWorkspace();
@@ -15,6 +16,7 @@ export default function BrandKit() {
   const [d, setD] = useState<Client>(client);
   const [copied, setCopied] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
   const avatarRef = useRef<HTMLInputElement>(null);
   const dirty = JSON.stringify(d) !== JSON.stringify(client);
@@ -54,6 +56,16 @@ export default function BrandKit() {
 
   return (
     <div className="grid gap-5 pb-20 lg:grid-cols-12">
+      {/* manual de marca */}
+      <section style={rise(0)} className="rise panel flex flex-wrap items-center gap-4 p-5 lg:col-span-12">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand"><FileText size={20} /></span>
+        <div className="mr-auto min-w-0">
+          <h2 className="font-display text-lg font-semibold">Manual de marca</h2>
+          <p className="text-sm text-muted">Envie o PDF do manual e o kit é preenchido com a paleta, as fontes, os logos e o tom de voz. Você revisa antes de salvar.</p>
+        </div>
+        <button className="btn-brand" onClick={() => setManualOpen(true)}><FileText size={15} /> Importar manual (PDF)</button>
+      </section>
+
       {/* perfil */}
       <section style={rise(0)} className="rise panel p-6 lg:col-span-5">
         <h2 className="font-display text-lg font-semibold">Perfil do Instagram</h2>
@@ -217,6 +229,28 @@ export default function BrandKit() {
         <button className="btn-quiet text-ios-red" onClick={remove}><Trash2 size={15} /> Excluir cliente</button>
       </section>
 
+      <ManualModal
+        open={manualOpen}
+        onClose={() => setManualOpen(false)}
+        onApply={async (pick, useAvatar) => {
+          const urls = await Promise.all(pick.logos.map((l) => store.uploadImage(new File([l.blob], "logo.png", { type: "image/png" }))));
+          const avatarAt = pick.logos.findIndex((l) => l.transparent);
+          setD((x) => ({
+            ...x,
+            avatar_url: useAvatar && urls.length ? urls[Math.max(0, avatarAt)] : x.avatar_url,
+            brand: {
+              ...x.brand,
+              ...(pick.palette.length ? { palette: pick.palette, primary: pick.primary, soft: pick.soft } : {}),
+              ...(pick.fonts.length ? { fonts: pick.fonts } : {}),
+              ...(pick.voice ? { voice: pick.voice } : {}),
+              logos: [...x.brand.logos, ...urls.filter((u) => !x.brand.logos.includes(u))],
+            },
+          }));
+          setManualOpen(false);
+          toast("Manual aplicado. Confira e toque em Salvar marca.");
+        }}
+      />
+
       {/* barra de salvar */}
       <div className={`fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 transition md:bottom-6 ${dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`}>
         <div className="flex items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-white shadow-2xl">
@@ -251,5 +285,60 @@ function SwatchAction({ fg, bg, title, active, onClick, children }: { fg: string
     >
       {children}
     </button>
+  );
+}
+
+/** Importação do manual de marca para um cliente que já existe. */
+function ManualModal({
+  open,
+  onClose,
+  onApply,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onApply: (pick: ManualPick, useAvatar: boolean) => Promise<void>;
+}) {
+  const [pick, setPick] = useState<ManualPick | null>(null);
+  const [useAvatar, setUseAvatar] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const found = !!pick && (pick.palette.length > 0 || pick.fonts.length > 0 || pick.logos.length > 0 || !!pick.voice);
+
+  return (
+    <Modal open={open} onClose={onClose} className="max-w-xl">
+      {open && (
+        <div className="p-6 sm:p-8">
+          <h2 className="font-display text-2xl font-semibold">Importar manual de marca</h2>
+          <p className="mt-1 text-sm text-muted">O que vier do manual substitui a paleta, as fontes e o tom de voz atuais. Os logos escolhidos são somados aos que já existem.</p>
+          <div className="mt-6">
+            <BrandManualImport onChange={setPick} />
+          </div>
+          {pick && pick.logos.length > 0 && (
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
+              <input type="checkbox" checked={useAvatar} onChange={(e) => setUseAvatar(e.target.checked)} className="accent-[var(--brand)]" />
+              Usar o logo como foto do perfil
+            </label>
+          )}
+          <div className="mt-8 flex justify-end gap-2">
+            <button type="button" className="btn-quiet" onClick={onClose}>Cancelar</button>
+            <button
+              className="btn-ink"
+              disabled={!found || busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onApply(pick!, useAvatar);
+                } catch (e) {
+                  alert("Não foi possível aplicar: " + (e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "Aplicando…" : "Aplicar ao kit"}
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }

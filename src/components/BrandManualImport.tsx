@@ -66,7 +66,7 @@ export default function BrandManualImport({ onChange }: { onChange: (pick: Manua
       soft,
       fonts,
       voice: useVoice ? manual.voice : "",
-      logos: manual.logos.filter((l) => logoIds.has(l.id)),
+      logos: manual.logos.filter((l) => logoIds.has(l.id)).sort((a, b) => Number(b.transparent) - Number(a.transparent)),
     });
   }, [manual, palette, primary, fonts, useVoice, logoIds, onChange]);
 
