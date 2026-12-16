@@ -363,7 +363,7 @@ function ReviewMode({ client, queue, all, feedback, onClose }: { client: Client;
               initial="enter"
               animate="center"
               exit="exit"
-              className="w-full max-w-[400px] overflow-hidden rounded-3xl bg-white shadow-2xl"
+              className="w-full max-w-[max(260px,min(400px,calc((100dvh-390px)*0.8)))] overflow-hidden rounded-3xl bg-white shadow-2xl"
             >
               <div ref={scrollRef} className="max-h-[calc(100vh-240px)] overflow-y-auto no-scrollbar">
                 {inProfile ? (
