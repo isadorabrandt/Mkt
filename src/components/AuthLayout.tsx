@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 
-/** Tela dividida: arte animada à esquerda (no computador) e o formulário à direita. */
+/** Tela dividida: fundo da marca à esquerda (no computador) e o formulário à direita. */
 export default function AuthLayout({
   children,
   headline = "O conteúdo dos seus clientes, do rascunho ao aprovado.",
@@ -29,42 +29,6 @@ export default function AuthLayout({
 
         <p className="relative font-display text-[22px]">Estúdio</p>
 
-        <div className="relative mx-auto h-[360px] w-full max-w-[460px]">
-          <Float className="left-0 top-6" delay={0}>
-            <div className="w-56 rounded-[22px] bg-white/10 p-4 backdrop-blur-xl ring-1 ring-white/15">
-              <p className="text-xs text-white/60">Semana</p>
-              <div className="mt-3 grid grid-cols-7 gap-1.5">
-                {["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => (
-                  <div key={i} className="flex flex-col items-center gap-1.5">
-                    <span className="text-[10px] text-white/50">{d}</span>
-                    <span className={`h-8 w-6 rounded-md ${[1, 3, 5].includes(i) ? "bg-white/80" : "bg-white/10"}`} style={[1, 3, 5].includes(i) ? { background: i === 3 ? a.soft : undefined } : undefined} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Float>
-          <Float className="right-0 top-0" delay={0.6}>
-            <div className="grid w-40 grid-cols-3 gap-[3px] overflow-hidden rounded-[18px] bg-white/10 p-1.5 ring-1 ring-white/15 backdrop-blur-xl">
-              {[a.primary, "#d9789a", a.soft, "#c9a27e", "#f7f4ef", a.primary, "#5e9c8f", a.soft, "#343039"].map((c, i) => (
-                <span key={i} className="aspect-[3/4] rounded-[4px]" style={{ background: c, opacity: 0.9 }} />
-              ))}
-            </div>
-          </Float>
-          <Float className="bottom-10 left-10" delay={1.1}>
-            <div className="flex items-center gap-3 rounded-full bg-black/70 py-2.5 pl-2.5 pr-5 text-sm font-medium shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ios-green text-black"><Check size={15} strokeWidth={3} /></span>
-              Post aprovado pelo cliente
-            </div>
-          </Float>
-          <Float className="bottom-0 right-4" delay={1.6}>
-            <div className="flex gap-1.5 rounded-full bg-white/10 p-2 ring-1 ring-white/15 backdrop-blur-xl">
-              {[a.primary, a.soft, "#d8c8b9", "#f7f4ef", "#343039"].map((c) => (
-                <span key={c} className="h-6 w-6 rounded-full ring-1 ring-white/20" style={{ background: c }} />
-              ))}
-            </div>
-          </Float>
-        </div>
-
         <div className="relative max-w-md">
           <h2 className="font-display text-[40px] leading-[1.08]">{headline}</h2>
           <p className="mt-3 text-white/60">{sub}</p>
@@ -84,23 +48,6 @@ export default function AuthLayout({
         </motion.div>
       </main>
     </div>
-  );
-}
-
-function Float({ children, className, delay }: { children: React.ReactNode; className: string; delay: number }) {
-  return (
-    <motion.div
-      className={`absolute ${className}`}
-      initial={{ opacity: 0, y: 20, scale: 0.95 }}
-      animate={{ opacity: 1, y: [0, -10, 0], scale: 1 }}
-      transition={{
-        opacity: { delay: 0.2 + delay * 0.3, duration: 0.6 },
-        scale: { delay: 0.2 + delay * 0.3, duration: 0.6 },
-        y: { delay: 0.2 + delay * 0.3, duration: 6, repeat: Infinity, ease: "easeInOut" },
-      }}
-    >
-      {children}
-    </motion.div>
   );
 }
 
