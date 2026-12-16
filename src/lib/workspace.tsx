@@ -17,8 +17,8 @@ interface Ctx {
   view: View;
   setView: (v: View) => void;
   editor: EditorTarget;
-  importing: boolean;
-  setImporting: (v: boolean) => void;
+  importing: boolean | File; // File: abre a importação já com este PDF
+  setImporting: (v: boolean | File) => void;
   openEditor: (post: Post | null, defaults?: Partial<Post>) => void;
   closeEditor: () => void;
   savePost: (p: PostInput) => Promise<Post>;
@@ -61,7 +61,7 @@ export function WorkspaceProvider({
   const [view, setViewState] = useState<View>(initialView);
   const [editor, setEditor] = useState<EditorTarget>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState<boolean | File>(false);
 
   useEffect(() => setClient(initialClient), [initialClient]);
   useEffect(() => setPosts(initialPosts), [initialPosts]);

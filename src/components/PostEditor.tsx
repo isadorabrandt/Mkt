@@ -63,6 +63,14 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   async function addFiles(files: FileList | File[] | null) {
+    // PDF: cada página vira um post, pela importação em lote
+    const pdf = Array.from(files ?? []).find((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    if (pdf && !post) {
+      closeEditor();
+      setImporting(pdf);
+      return;
+    }
+    if (pdf) toast("Para importar um PDF, use “Importar PDF” no topo: cada página vira um post.");
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/"));
     if (!list.length) return;
     setUploading(true);
@@ -215,17 +223,17 @@ function EditorBody({ post, defaults }: { post: Post | null; defaults?: Partial<
                   >
                     <ImagePlus size={20} />
                     {uploading ? "Enviando…" : d.media.length ? "Adicionar" : "Enviar artes"}
-                    <span className="text-[10px] opacity-70">ou solte aqui</span>
+                    <span className="text-[10px] opacity-70">{post ? "ou solte aqui" : "imagens ou PDF"}</span>
                   </button>
                 </div>
               </SortableContext>
             </DndContext>
-            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            <input ref={fileRef} type="file" accept={post ? "image/*" : "image/*,application/pdf,.pdf"} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             {!post && (
               <p className="mt-2 text-xs text-muted">
-                Tem um PDF do Canva com vários posts?{" "}
+                Tem um PDF com vários posts? Envie ou solte o PDF acima (cada página vira um post) ou{" "}
                 <button className="font-medium text-brand underline-offset-2 hover:underline" onClick={() => { closeEditor(); setImporting(true); }}>
-                  Importar todos de uma vez
+                  abra a importação
                 </button>
               </p>
             )}

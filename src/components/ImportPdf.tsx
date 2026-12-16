@@ -13,15 +13,15 @@ import { Segmented, Sheet, Switch } from "./ui";
 export default function ImportPdf() {
   const { importing, setImporting } = useWorkspace();
   return (
-    <Sheet open={importing} onClose={() => setImporting(false)} width={1240}>
-      {importing && <Importer onClose={() => setImporting(false)} />}
+    <Sheet open={!!importing} onClose={() => setImporting(false)} width={1240}>
+      {importing && <Importer initialFile={importing instanceof File ? importing : undefined} onClose={() => setImporting(false)} />}
     </Sheet>
   );
 }
 
 type Phase = "escolher" | "lendo" | "pronto" | "salvando";
 
-function Importer({ onClose }: { onClose: () => void }) {
+function Importer({ initialFile, onClose }: { initialFile?: File; onClose: () => void }) {
   const { client, posts, addPosts, toast, setView } = useWorkspace();
   const [phase, setPhase] = useState<Phase>("escolher");
   const [fileName, setFileName] = useState("");
@@ -49,18 +49,26 @@ function Importer({ onClose }: { onClose: () => void }) {
     signal.current.cancelled = true;
   }, []);
 
+  // PDF solto no editor de post: já começa a ler
+  useEffect(() => {
+    if (initialFile) load(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
+
   async function load(file?: File) {
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       toast("Escolha um arquivo PDF");
       return;
     }
+    const sig = { cancelled: false };
+    signal.current = sig;
     setFileName(file.name);
     setPhase("lendo");
     setPages([]);
     try {
-      const all = await readPdf(file, (done, total) => setProgress({ done, total }), signal.current, (p) => setPages((list) => [...list, p]));
-      if (signal.current.cancelled) return;
+      const all = await readPdf(file, (done, total) => setProgress({ done, total }), sig, (p) => { if (!sig.cancelled) setPages((list) => [...list, p]); });
+      if (sig.cancelled) return;
       setJoinNext(all.map(() => false));
       setPhase("pronto");
     } catch (e) {
