@@ -11,6 +11,7 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 - **Aprovações** em quadro (estilo Trello) por etapa: rascunho → em aprovação → ajustes → aprovado → publicado. Envia todos os prontos para aprovação de uma vez e abre o **WhatsApp** com mensagem pronta e o link.
 - **Editor de post** lateral: artes arrastáveis (ou soltas do computador), formato, data com horários rápidos, pilar, legenda com emojis e contador (2.200 caracteres / 30 hashtags), grupos de hashtags no primeiro comentário, anotações internas, conversa com o cliente e prévia ao vivo no feed e no perfil.
 - **Kit de marca** por cliente: perfil, paleta (a cor principal tinge a interface), logos, fontes, tom de voz, pilares e grupos de hashtags.
+- **Manual de marca em PDF** no cadastro do cliente: o sistema lê o PDF no navegador e já preenche o kit com as fontes usadas no manual, a paleta (pelos códigos HEX/RGB/CMYK escritos ou, sem eles, pelas amostras de cor), os logos embutidos e o tom de voz. Dá para revisar tudo antes de criar.
 - Busca e comandos com **⌘K / Ctrl+K**, **N** para novo post e **1–6** para trocar de aba. Desfazer ao excluir.
 
 **Acessos**

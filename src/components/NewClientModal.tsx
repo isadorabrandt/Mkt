@@ -4,6 +4,7 @@ import { useState } from "react";
 import { store } from "@/lib/store";
 import { emptyBrand, type Client } from "@/lib/types";
 import { Modal, NailSwatch } from "./ui";
+import BrandManualImport, { type ManualPick } from "./BrandManualImport";
 
 const PRESETS: [string, string][] = [
   ["#3A2D4B", "#E8DFF2"],
@@ -27,20 +28,28 @@ export default function NewClientModal({
   const [handle, setHandle] = useState("");
   const [color, setColor] = useState(PRESETS[0]);
   const [busy, setBusy] = useState(false);
+  const [pick, setPick] = useState<ManualPick | null>(null);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
+      // logos do manual vão para o armazenamento antes de criar a cliente
+      const logos = pick ? await Promise.all(pick.logos.map((l) => store.uploadImage(new File([l.blob], "logo.png", { type: "image/png" })))) : [];
+      const base = emptyBrand();
+      const colors = pick?.palette.length
+        ? { primary: pick.primary, soft: pick.soft, palette: pick.palette }
+        : { primary: color[0], soft: color[1], palette: [{ name: "Principal", hex: color[0] }, { name: "Apoio", hex: color[1] }] };
+      const brand = { ...base, ...colors, fonts: pick?.fonts ?? [], voice: pick?.voice ?? "", logos };
       const c = await store.createClient({
         name: name.trim(),
         handle: handle.trim().replace(/^@/, ""),
-        avatar_url: null,
+        avatar_url: logos[0] ?? null,
         bio: "",
         link: "",
         followers: 0,
         following: 0,
-        brand: { ...emptyBrand(), primary: color[0], soft: color[1], palette: [{ name: "Principal", hex: color[0] }, { name: "Apoio", hex: color[1] }] },
+        brand,
       });
       onCreated(c);
     } catch (err) {
@@ -50,10 +59,10 @@ export default function NewClientModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal open={open} onClose={onClose} className={pick ? "max-w-xl" : "max-w-lg"}>
       <form onSubmit={create} className="p-6 sm:p-8">
         <h2 className="font-display text-2xl font-semibold">Novo cliente</h2>
-        <p className="mt-1 text-sm text-muted">Depois você completa a bio, a foto e o kit de marca.</p>
+        <p className="mt-1 text-sm text-muted">Depois você completa a bio, a foto e o kit de marca. Com o manual em PDF, o kit já vem preenchido.</p>
         <div className="mt-6 space-y-4">
           <div>
             <label className="field-label" htmlFor="nc-name">Nome da marca</label>
@@ -63,6 +72,8 @@ export default function NewClientModal({
             <label className="field-label" htmlFor="nc-handle">@ do Instagram</label>
             <input id="nc-handle" className="field" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="thaynasutil.nails" />
           </div>
+          <BrandManualImport onChange={setPick} />
+          {!pick?.palette.length && (
           <div>
             <span className="field-label">Cor principal</span>
             <div className="flex items-end gap-2">
@@ -83,6 +94,7 @@ export default function NewClientModal({
               </label>
             </div>
           </div>
+          )}
         </div>
         <div className="mt-8 flex justify-end gap-2">
           <button type="button" className="btn-quiet" onClick={onClose}>Cancelar</button>
