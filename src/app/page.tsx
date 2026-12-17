@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { BookOpen, LogOut, Plus, Search } from "lucide-react";
+import { BookOpen, EyeOff, LogOut, Plus, Search } from "lucide-react";
 import { isDemo, store, supabase } from "@/lib/store";
 import { useAuthReady } from "@/lib/useAuth";
 import { gridPosts, scheduled } from "@/lib/workspace";
@@ -14,6 +14,8 @@ import { addDays, relative, todayISO } from "@/lib/dates";
 import { brandVars } from "@/lib/colors";
 import { Avatar, NailSwatch, Spinner } from "@/components/ui";
 import NewClientModal from "@/components/NewClientModal";
+import Notifications from "@/components/Notifications";
+import { sendableDraft, visibleToClient } from "@/components/DraftsAlert";
 import { usePointerFx } from "@/lib/usePointerFx";
 
 export default function Home() {
@@ -65,7 +67,8 @@ export default function Home() {
 
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 pt-8">
         <span className="font-display text-[20px]">Estúdio</span>
-        <Link href="/modo-de-uso" className="btn-line ml-auto text-muted"><BookOpen size={15} /> Modo de uso</Link>
+        <Link href="/modo-de-uso" className="btn-line ml-auto text-muted"><BookOpen size={15} /> <span className="max-sm:hidden">Modo de uso</span></Link>
+        <Notifications />
         {!isDemo && (
           <button
             className="btn-quiet"
@@ -128,6 +131,8 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
   const next = scheduled(posts).find((p) => p.date! >= todayISO() && p.status !== "publicado");
   const waiting = posts.filter((p) => p.status === "aprovacao").length;
   const adjust = posts.filter((p) => p.status === "ajustes").length;
+  // tudo em rascunho: o link do cliente aparece vazio
+  const hidden = posts.some(sendableDraft) && !posts.some(visibleToClient);
 
   return (
     <Link
@@ -165,6 +170,7 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
           </span>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 text-xs">
+          {hidden && <span className="chip bg-[#fff1e6] font-medium text-[#8a4b12]"><EyeOff size={12} /> Cliente não vê nenhum post</span>}
           {waiting > 0 && <span className="chip bg-ios-orange/15 text-[#9a5b00]">{waiting} em aprovação</span>}
           {adjust > 0 && <span className="chip bg-ios-red/12 text-[#c2183f]">{adjust} {adjust === 1 ? "ajuste" : "ajustes"}</span>}
           <span className="chip bg-hush text-ink/70">{next ? `Próximo post ${relative(next.date!)}` : "Nada agendado"}</span>

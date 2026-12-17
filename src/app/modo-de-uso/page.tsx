@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft, BookOpen, CheckCircle2, Eye, FileText, HelpCircle, Images, Keyboard,
-  LayoutDashboard, Layers, Link2, Palette, PenLine, Rocket, Users,
+  Bell, LayoutDashboard, Layers, Link2, Palette, PenLine, Rocket, Users,
 } from "lucide-react";
 import { STATUS_COLOR, STATUS_LABEL, type PostStatus } from "@/lib/types";
 
@@ -56,7 +56,7 @@ const SECTIONS: Section[] = [
           <Step n={5} title="Avise o cliente">Mande o link pelo botão de WhatsApp da aba Aprovações, ou crie uma conta para o cliente em <B>Acesso do cliente</B>.</Step>
           <Step n={6} title="Baixe e publique">Com o post aprovado, baixe as artes e a legenda, publique no Instagram e mude a etapa para <B>Publicado</B>.</Step>
         </ol>
-        <Tip tone="alert"><B>Importante:</B> posts em <B>Rascunho</B> ficam escondidos do cliente. Se a tela do cliente aparecer vazia, quase sempre é porque os posts ainda estão em rascunho.</Tip>
+        <Tip tone="alert"><B>Importante:</B> posts em <B>Rascunho</B> ficam escondidos do cliente. Posts sem data (banco de ideias) também não aparecem. Quando o cliente não vê nenhum post, o sistema mostra um aviso laranja no topo do cliente com o botão <B>Enviar para aprovação</B>.</Tip>
       </>
     ),
   },
@@ -197,6 +197,22 @@ const SECTIONS: Section[] = [
     ),
   },
   {
+    id: "avisos",
+    title: "Avisos de resposta do cliente",
+    icon: Bell,
+    body: (
+      <>
+        <p>O <B>sino</B>, no topo da tela inicial e de cada cliente, mostra quando um cliente <B>aprova</B> um post ou <B>pede ajuste</B>, com o comentário que ele escreveu.</p>
+        <Items>
+          <li>O número vermelho mostra quantas respostas chegaram desde a última vez que você abriu o sino.</li>
+          <li>Toque num aviso para abrir o post direto no editor.</li>
+          <li>Os avisos atualizam sozinhos a cada minuto e quando você volta para a aba.</li>
+          <li>Mudanças de etapa feitas pela própria equipe não geram aviso.</li>
+        </Items>
+      </>
+    ),
+  },
+  {
     id: "cliente",
     title: "O que o cliente vê",
     icon: Eye,
@@ -251,7 +267,7 @@ const SECTIONS: Section[] = [
     body: (
       <div className="mt-1 space-y-2">
         {[
-          ["O cliente abre o link e a tela está vazia.", "Os posts ainda estão em Rascunho. Mude para Em aprovação (na aba Aprovações dá para enviar todos os prontos de uma vez)."],
+          ["O cliente abre o link e a tela está vazia.", "Os posts ainda estão em Rascunho (ou estão sem data). Dentro do cliente aparece um aviso laranja: toque em Enviar para aprovação e escolha os posts."],
           ["Mudei algo na Marca e, ao recarregar, voltou ao que era.", "Faltou tocar em Salvar marca, na barra que aparece embaixo. A foto do perfil é a exceção: ela salva na hora."],
           ["Esqueci a senha.", "Na tela de entrada, toque em Esqueci minha senha e siga o e-mail."],
           ["Como incluir alguém novo na equipe?", "Fale com a administradora do sistema, que cria o acesso."],

@@ -50,6 +50,18 @@ export interface Client {
   created_at: string;
 }
 
+/** resposta do cliente (aprovou ou pediu ajuste), para os avisos da equipe */
+export interface ClientEvent {
+  id: string;
+  client_id: string;
+  post_id: string | null;
+  kind: "aprovado" | "ajustes";
+  comment: string;
+  created_at: string;
+  client: Pick<Client, "id" | "name" | "avatar_url"> | null;
+  post: Pick<Post, "id" | "title" | "caption" | "media" | "date"> | null;
+}
+
 export interface Comment {
   id: string;
   author: "agencia" | "cliente";

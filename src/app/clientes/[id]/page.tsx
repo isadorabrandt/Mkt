@@ -58,10 +58,24 @@ function ClientPage() {
       onClientChange={(c) => setData((d) => d && { ...d, clients: d.clients.map((x) => (x.id === c.id ? c : x)) })}
     >
       <AppShell>
+        <OpenFromLink postId={search.get("post")} />
         <CurrentView />
       </AppShell>
     </WorkspaceProvider>
   );
+}
+
+/** ?post=ID (vindo dos avisos) abre o post direto no editor */
+function OpenFromLink({ postId }: { postId: string | null }) {
+  const { posts, openEditor } = useWorkspace();
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    if (!postId || done === postId) return;
+    const p = posts.find((x) => x.id === postId);
+    if (p) openEditor(p);
+    setDone(postId);
+  }, [postId, done, posts, openEditor]);
+  return null;
 }
 
 function CurrentView() {

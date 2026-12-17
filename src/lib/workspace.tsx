@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { store } from "./store";
-import type { Client, Post, PostInput } from "./types";
+import type { Client, Post, PostInput, PostStatus } from "./types";
 
 export type View = "geral" | "calendario" | "feed" | "quadro" | "ideias" | "marca";
 
@@ -26,6 +26,8 @@ interface Ctx {
   deletePost: (p: Post) => Promise<void>;
   /** exclui vários de uma vez, com um único "desfazer" */
   deletePosts: (list: Post[], message: string) => Promise<void>;
+  /** muda a etapa de vários posts, com um único "desfazer" */
+  setStatusMany: (list: Post[], status: PostStatus, message: string) => Promise<void>;
   patchPosts: (patches: { id: string; date: string | null; time: string | null }[]) => Promise<void>;
   updatePost: (p: Post, patch: Partial<Post>) => Promise<void>;
   updateClient: (patch: Partial<Client>) => Promise<boolean>;
@@ -133,6 +135,29 @@ export function WorkspaceProvider({
     [toast, fail]
   );
 
+  const setStatusMany = useCallback(
+    async (list: Post[], status: PostStatus, message: string) => {
+      if (!list.length) return;
+      const before = new Map(list.map((p) => [p.id, p.status]));
+      const apply = (fn: (p: Post) => Post) => setPosts((all) => all.map((x) => (before.has(x.id) ? fn(x) : x)));
+      apply((x) => ({ ...x, status }));
+      try {
+        await store.setStatus([...before.keys()], status);
+        toast(message, async () => {
+          apply((x) => ({ ...x, status: before.get(x.id)! }));
+          // volta cada um para a etapa que tinha
+          const groups = new Map<PostStatus, string[]>();
+          before.forEach((st, id) => groups.set(st, [...(groups.get(st) ?? []), id]));
+          for (const [st, ids] of groups) await store.setStatus(ids, st);
+        });
+      } catch (e) {
+        apply((x) => ({ ...x, status: before.get(x.id)! }));
+        fail(e);
+      }
+    },
+    [toast, fail]
+  );
+
   const deletePosts = useCallback(
     async (list: Post[], message: string) => {
       if (!list.length) return;
@@ -192,10 +217,10 @@ export function WorkspaceProvider({
       client, clients, posts, view, setView, editor, importing, setImporting,
       openEditor: (post, defaults) => setEditor({ post, defaults }),
       closeEditor: () => setEditor(null),
-      savePost, addPosts, deletePost, deletePosts, patchPosts, updatePost, updateClient,
+      savePost, addPosts, deletePost, deletePosts, setStatusMany, patchPosts, updatePost, updateClient,
       toast, toasts, dismissToast, shareUrl,
     }),
-    [client, clients, posts, view, setView, editor, importing, savePost, addPosts, deletePost, deletePosts, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
+    [client, clients, posts, view, setView, editor, importing, savePost, addPosts, deletePost, deletePosts, setStatusMany, patchPosts, updatePost, updateClient, toast, toasts, dismissToast, shareUrl]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

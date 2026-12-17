@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Access, Client, ClientAccess, Comment, InviteInfo, NewClient, Post, PostInput, SharedView } from "./types";
+import type { Access, Client, ClientAccess, ClientEvent, Comment, InviteInfo, NewClient, Post, PostInput, SharedView } from "./types";
 import { sutilSeed } from "./seed";
 
 /**
@@ -67,7 +67,8 @@ const blobToDataUrl = (b: Blob) =>
  */
 
 const KEY = "planner-conteudo:v3";
-type DemoDB = { clients: Client[]; posts: Post[] };
+type DemoEvent = Omit<ClientEvent, "client" | "post">;
+type DemoDB = { clients: Client[]; posts: Post[]; events?: DemoEvent[] };
 let cache: DemoDB | null = null;
 
 function idb(): Promise<IDBDatabase> {
@@ -267,6 +268,61 @@ export const store = {
     if (failed?.error) throw failed.error;
   },
 
+  /** muda a etapa de vários posts de uma vez */
+  async setStatus(ids: string[], status: Post["status"]): Promise<void> {
+    if (!ids.length) return;
+    if (isDemo) {
+      const db = await readDB();
+      const set = new Set(ids);
+      db.posts = db.posts.map((p) => (set.has(p.id) ? { ...p, status } : p));
+      await writeDB(db);
+      return;
+    }
+    const { data, error } = await supabase().from("posts").update({ status }).in("id", ids).select("id");
+    if (error) throw error;
+    if ((data?.length ?? 0) < ids.length) throw new Error("alguns posts não puderam ser alterados");
+  },
+
+  /* ---------- Avisos da equipe ---------- */
+
+  /** últimas respostas dos clientes, mais novas primeiro */
+  async listEvents(limit = 40): Promise<ClientEvent[]> {
+    if (isDemo) {
+      const db = await readDB();
+      return (db.events ?? []).slice(0, limit).map((e) => {
+        const c = db.clients.find((x) => x.id === e.client_id);
+        const p = db.posts.find((x) => x.id === e.post_id);
+        return {
+          ...e,
+          client: c ? { id: c.id, name: c.name, avatar_url: c.avatar_url } : null,
+          post: p ? { id: p.id, title: p.title, caption: p.caption, media: p.media, date: p.date } : null,
+        };
+      });
+    }
+    const { data, error } = await supabase()
+      .from("client_events")
+      .select("*, client:clients(id, name, avatar_url), post:posts(id, title, caption, media, date)")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as ClientEvent[];
+  },
+
+  /** até quando a pessoa já viu os avisos (fica na conta, vale em qualquer aparelho) */
+  async eventsSeenAt(): Promise<string> {
+    if (isDemo) return localStorage.getItem("estudio-avisos-vistos") ?? "1970-01-01T00:00:00Z";
+    const { data } = await supabase().auth.getUser();
+    return (data.user?.user_metadata?.avisos_vistos as string) ?? "1970-01-01T00:00:00Z";
+  },
+
+  async markEventsSeen(at: string): Promise<void> {
+    if (isDemo) {
+      localStorage.setItem("estudio-avisos-vistos", at);
+      return;
+    }
+    await supabase().auth.updateUser({ data: { avisos_vistos: at } });
+  },
+
   async deletePost(id: string): Promise<void> {
     if (isDemo) {
       const db = await readDB();
@@ -410,6 +466,11 @@ export const store = {
           : p.comments;
         return { ...p, status: approve ? "aprovado" : "ajustes", comments };
       });
+      const post = db.posts.find((p) => p.id === postId && p.client_id === client?.id);
+      if (post && client) {
+        const ev: DemoEvent = { id: uid(), client_id: client.id, post_id: post.id, kind: post.status as DemoEvent["kind"], comment: text.trim(), created_at: new Date().toISOString() };
+        db.events = [ev, ...(db.events ?? [])].slice(0, 200);
+      }
       await writeDB(db);
       return;
     }

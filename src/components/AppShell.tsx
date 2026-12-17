@@ -17,6 +17,8 @@ import ImportPdf from "./ImportPdf";
 import NewClientModal from "./NewClientModal";
 import ShareSetupModal from "./ShareSetupModal";
 import AccessModal from "./AccessModal";
+import Notifications from "./Notifications";
+import DraftsAlert from "./DraftsAlert";
 import type { Post } from "@/lib/types";
 
 export const VIEWS: { id: View; label: string; icon: typeof CalendarDays; key: string }[] = [
@@ -146,6 +148,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Search size={15} /> Buscar
               <kbd className="ml-3 flex items-center gap-0.5 rounded-md bg-fill px-1.5 py-0.5 text-[11px] font-medium"><Command size={11} />K</kbd>
             </button>
+            <Notifications />
             <div className="flex items-center rounded-full" role="group">
               <button onClick={openAccess} className="btn-line !rounded-r-none !pr-3" title="Contas e links de acesso do cliente">
                 <Link2 size={15} />
@@ -195,6 +198,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      <div className="px-2 md:px-4">
+        <DraftsAlert />
+      </div>
 
       <main className="mx-auto max-w-[1400px] px-4 pb-28 pt-6 md:px-6 md:pb-16">
         <AnimatePresence mode="wait">

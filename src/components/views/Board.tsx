@@ -22,7 +22,7 @@ const HINT: Record<PostStatus, string> = {
 };
 
 export default function Board() {
-  const { client, posts, updatePost, openEditor, shareUrl, toast } = useWorkspace();
+  const { client, posts, updatePost, setStatusMany, openEditor, shareUrl, toast } = useWorkspace();
   const [dragging, setDragging] = useState<Post | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -44,8 +44,7 @@ export default function Board() {
   const waiting = list.filter((p) => p.status === "aprovacao").length;
 
   function sendAll() {
-    ready.forEach((p) => updatePost(p, { status: "aprovacao" }));
-    toast(`${ready.length} posts enviados para aprovação`);
+    setStatusMany(ready, "aprovacao", `${ready.length} ${ready.length === 1 ? "post enviado" : "posts enviados"} para aprovação`);
   }
 
   const firstName = client.name.split(" ")[0];
