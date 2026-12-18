@@ -157,3 +157,10 @@ export interface InviteInfo {
   primary: string | null;
   soft: string | null;
 }
+
+/** @ do Instagram; sem @ cadastrado, um apelido feito do nome ("Sutil Nail Studio" → "sutilnailstudio") */
+export function handleOf(c: { handle?: string | null; name: string }) {
+  const h = c.handle?.trim().replace(/^@/, "");
+  if (h) return h;
+  return c.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._]+/g, "").slice(0, 30) || "perfil";
+}

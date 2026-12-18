@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bookmark, ChevronLeft, ChevronRight, Heart, ImageIcon, MessageCircle, MoreHorizontal, Music2, Send } from "lucide-react";
-import type { Client, Post } from "@/lib/types";
+import { handleOf, type Client, type Post } from "@/lib/types";
 import { formatLong } from "@/lib/dates";
 import { Avatar } from "./ui";
 
@@ -96,7 +96,7 @@ export default function InstaPost({
   compact?: boolean;
 }) {
   const [more, setMore] = useState(false);
-  const handle = client.handle || client.name;
+  const handle = handleOf(client);
   const long = post.caption.length > 125 || post.caption.split("\n").length > 2;
   const vertical = post.format === "reels" || post.format === "stories";
 

@@ -20,7 +20,7 @@ Sistema para social media/agência planejar o Instagram dos clientes, com os dad
 - **Equipe compartilhada** (`supabase/003_equipe_compartilhada.sql`): todas as administradoras veem e editam todas as marcas e posts, e qualquer uma gera convites. Apagar a conta de uma pessoa da equipe não apaga as marcas nem os posts.
 - **Cliente:** recebe um **convite** (`/convite/<código>`, vale 14 dias e para uma conta) gerado em “Acesso do cliente”. Cria a própria senha e vê só aquela marca, sem rascunhos nem anotações internas.
 - **Link rápido sem login** (`/c/<token>`): opcional, pode ser desligado por cliente.
-- As regras ficam no banco (`supabase/002_papeis.sql`, `supabase/003_equipe_compartilhada.sql` e `supabase/004_avisos.sql`): mesmo criando uma conta por fora, ninguém vira administradora nem vê dados de outra marca.
+- As regras ficam no banco (`supabase/002_papeis.sql`, `supabase/003_equipe_compartilhada.sql`, `supabase/004_avisos.sql` e `supabase/005_indices.sql`): mesmo criando uma conta por fora, ninguém vira administradora nem vê dados de outra marca.
 
 **Para o cliente** (área logada `/cliente` ou link rápido `/c/<token>`)
 - Abre direto na **prévia do perfil do Instagram** (no celular, ocupa a tela como no app).
@@ -104,11 +104,15 @@ src/
 public/demo/sutil/           artes e logos de exemplo
 supabase/schema.sql          banco de dados (tabelas)
 supabase/002_papeis.sql      papéis: administradora, cliente, convites
+supabase/003_equipe_compartilhada.sql   toda a equipe vê e edita todas as marcas
+supabase/004_avisos.sql      avisos quando o cliente aprova ou pede ajuste
+supabase/005_indices.sql     índices de desempenho
+src/app/modo-de-uso/         guia da equipe (Modo de uso)
 ```
 
 ## Ideias para as próximas versões
 
-- **Notificação** por e-mail ou WhatsApp quando o cliente aprovar ou pedir ajuste.
+- **Notificação por e-mail ou WhatsApp** quando o cliente aprovar ou pedir ajuste (hoje o aviso aparece no sino, dentro do sistema).
 - **Visão geral da agência**: todos os clientes num calendário só, com filtro por status.
 - **Stories e destaques** na prévia do perfil, e upload de vídeo para Reels.
 - **Exportar o feed como imagem/PDF** com a marca da agência, pronto para o portfólio.

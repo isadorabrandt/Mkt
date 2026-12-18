@@ -163,7 +163,7 @@ function ClientCard({ client, posts }: { client: Client; posts: Post[] }) {
           <Avatar client={client} size={44} ring />
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-lg font-semibold leading-tight">{client.name}</p>
-            <p className="truncate text-sm text-muted">@{client.handle || "sem_usuario"}</p>
+            <p className="truncate text-sm text-muted">{client.handle ? `@${client.handle}` : "Sem @ do Instagram"}</p>
           </div>
           <span className="flex shrink-0 items-end gap-0.5">
             {client.brand.palette.slice(0, 4).map((s) => <NailSwatch key={s.hex} color={s.hex} w={9} h={13} />)}

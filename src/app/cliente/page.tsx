@@ -55,7 +55,7 @@ export default function ClientHome() {
                 <Avatar client={c} size={52} ring />
                 <span className="min-w-0">
                   <span className="block truncate font-display text-xl">{c.name}</span>
-                  <span className="text-sm text-muted">@{c.handle}</span>
+                  {c.handle && <span className="text-sm text-muted">@{c.handle}</span>}
                 </span>
               </Link>
             ))}

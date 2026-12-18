@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/store";
+import { isDemo, supabase } from "@/lib/store";
 import { homeFor } from "@/lib/useAuth";
 import AuthLayout, { PasswordField } from "@/components/AuthLayout";
 import { authMessage } from "@/lib/authMessage";
@@ -16,6 +16,7 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (isDemo) return; // sem banco no modo demonstração
     const auth = supabase().auth;
     const { data: sub } = auth.onAuthStateChange((event, session) => {
       if (session || event === "PASSWORD_RECOVERY") setReady(true);

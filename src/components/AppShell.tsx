@@ -138,7 +138,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mr-auto min-w-0">
               <h1 className="truncate font-display text-[24px] leading-tight">{client.name}</h1>
               <div className="flex items-center gap-2 text-xs text-muted">
-                <span>@{client.handle}</span>
+                {client.handle ? <span>@{client.handle}</span> : <button onClick={() => setView("marca")} className="text-brand hover:underline">Adicionar @ do Instagram</button>}
                 <span className="hidden items-center gap-0.5 sm:flex">
                   {client.brand.palette.slice(0, 6).map((s) => <NailSwatch key={s.hex} color={s.hex} w={9} h={12} title={s.name} />)}
                 </span>
@@ -154,7 +154,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <Link2 size={15} />
                 <span className="max-sm:hidden">Acesso do cliente</span>
               </button>
-              <a href={shareUrl} target="_blank" rel="noreferrer" className="btn-line !rounded-l-none !pl-2.5 !pr-3 border-l border-line" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
+              <a href={!isDemo && client.public_link === false ? `/cliente/${client.id}` : shareUrl} target="_blank" rel="noreferrer" className="btn-line !rounded-l-none !pl-2.5 !pr-3 border-l border-line" title="Ver como o cliente vê" aria-label="Ver como o cliente vê">
                 <ExternalLink size={15} />
               </a>
             </div>

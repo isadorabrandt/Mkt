@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Grid3x3, LayoutGrid, List, MessageCircle, Pencil, Sparkles, X } from "lucide-react";
 import { isDemo } from "@/lib/store";
 import type { Client, Post, SharedView } from "@/lib/types";
-import { FORMAT_LABEL, STATUS_COLOR, STATUS_LABEL } from "@/lib/types";
+import { FORMAT_LABEL, STATUS_COLOR, STATUS_LABEL, handleOf } from "@/lib/types";
 import { brandVars } from "@/lib/colors";
 import { MONTHS, formatLong, relative, todayISO, fromISO } from "@/lib/dates";
 import { byDate, gridPosts } from "@/lib/workspace";
@@ -408,7 +408,7 @@ function PostCard({ post, client, className = "" }: { post: Post; client: Client
     <div className={`overflow-hidden rounded-3xl bg-white text-[#0c0c0d] shadow-2xl ${className}`}>
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <Avatar client={client} size={30} ring />
-        <span className="truncate text-[13.5px] font-semibold">{client.handle || client.name}</span>
+        <span className="truncate text-[13.5px] font-semibold">{handleOf(client)}</span>
       </div>
       <MediaCarousel media={post.media} aspect="4/5" />
     </div>

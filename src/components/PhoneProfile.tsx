@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 import { ChevronDown, Grid3x3, Lock, Menu, Plus, SquarePlay, UserSquare2 } from "lucide-react";
 import type { Client, Post } from "@/lib/types";
-import { STATUS_COLOR } from "@/lib/types";
+import { STATUS_COLOR, handleOf } from "@/lib/types";
 import { formatCount, formatDayMonth } from "@/lib/dates";
 import { Avatar } from "./ui";
 
@@ -34,7 +34,7 @@ export function ProfileHeader({ client, count, dark = false }: { client: Client;
       <div className="flex items-center justify-between px-4 py-2">
         <span className="flex items-center gap-1 text-[18px] font-bold tracking-tight">
           <Lock size={12} className="opacity-0" />
-          {client.handle || "usuario"} <ChevronDown size={14} />
+          {handleOf(client)} <ChevronDown size={14} />
         </span>
         <span className="flex items-center gap-4"><Plus size={22} /><Menu size={22} /></span>
       </div>
